@@ -1,0 +1,673 @@
+// Cliente do Discord: eventos, comandos e botões. Funciona em vários servidores, cada um com sua configuração.
+const {
+  ActionRowBuilder,
+  ActivityType,
+  ButtonBuilder,
+  ButtonStyle,
+  ChannelType,
+  Client,
+  EmbedBuilder,
+  Events,
+  GatewayIntentBits,
+  MessageFlags,
+  ModalBuilder,
+  Partials,
+  PermissionFlagsBits,
+  SlashCommandBuilder,
+  TextInputBuilder,
+  TextInputStyle,
+} = require('discord.js');
+const db = require('./db');
+const { BOT_NAME, OWNER_TAG, HOME_SERVER_NAME, LEGAL_URL, DEFAULT_TEXTS, RANK_SLOTS, getConfig, setConfig, render } = require('./config');
+const forms = require('./forms');
+const tickets = require('./tickets');
+const moderation = require('./moderation');
+const points = require('./points');
+const antiraid = require('./antiraid');
+const autoreact = require('./autoreact');
+const { runSetup, REQUIRED_PERMISSIONS } = require('./setup');
+
+const client = new Client({
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildModeration, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
+  partials: [Partials.GuildMember, Partials.User],
+  // Segurança: por padrão o bot só menciona usuários. Nada de @everyone/@here/cargos vindos de texto digitado
+  // por membros (ex.: nome do formulário). Onde precisa pingar a Equipe, a mensagem libera o cargo explicitamente.
+  allowedMentions: { parse: ['users'], repliedUser: false },
+});
+
+// ===== Bio / sobre =====
+const BIO =
+  `E aí! Eu sou o **${BOT_NAME}** ⚡, um bot brasileiro que cuida do seu servidor.\n` +
+  'Dou boas-vindas e despedidas, faço formulário de entrada com aprovação da equipe, abro tickets com ' +
+  'reivindicação e pontos semanais, e ajudo na moderação com up/rebaixamento, advertências e castigos.\n' +
+  `Nasci no servidor **${HOME_SERVER_NAME}** e fui criado por **${OWNER_TAG}**.`;
+
+function inviteUrl() {
+  const perms = REQUIRED_PERMISSIONS.reduce((acc, [flag]) => acc | PermissionFlagsBits[flag], 0n);
+  return `https://discord.com/oauth2/authorize?client_id=${client.user.id}&permissions=${perms}&scope=bot+applications.commands`;
+}
+
+// ===== Comandos =====
+const MANAGE = PermissionFlagsBits.ManageGuild;
+const userOpt = (name, desc, required = true) => (o) => o.setName(name).setDescription(desc).setRequired(required);
+
+const TEXT_CHOICES = [
+  { name: 'Boas-vindas', value: 'welcome' },
+  { name: 'Volte sempre', value: 'goodbye' },
+  { name: 'Formulário aprovado', value: 'approved' },
+  { name: 'Formulário recusado', value: 'rejected' },
+  { name: 'Idade abaixo do mínimo', value: 'underage' },
+];
+
+const textChannel = (o, name, desc) =>
+  o.addChannelOption((c) => c.setName(name).setDescription(desc).addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement));
+
+const commands = [
+  new SlashCommandBuilder().setName('ajuda').setDescription('Lista os comandos do Randolinha'),
+  new SlashCommandBuilder().setName('sobre').setDescription('Quem é o Randolinha, o que ele faz e quem o criou'),
+  new SlashCommandBuilder().setName('setup').setDescription('Cria automaticamente os canais e cargos do Randolinha neste servidor').setDefaultMemberPermissions(MANAGE),
+  new SlashCommandBuilder()
+    .setName('configurar')
+    .setDescription('Configura o Randolinha neste servidor')
+    .setDefaultMemberPermissions(MANAGE)
+    .addSubcommand((s) => s.setName('ver').setDescription('Mostra a configuração atual'))
+    .addSubcommand((s) => {
+      s.setName('canais').setDescription('Escolhe os canais (só muda os que você preencher)');
+      textChannel(s, 'boas-vindas', 'Canal de boas-vindas');
+      textChannel(s, 'volte-sempre', 'Canal de volte sempre');
+      textChannel(s, 'formulario', 'Canal com o botão do formulário');
+      textChannel(s, 'analise', 'Canal privado onde a equipe analisa formulários');
+      textChannel(s, 'painel-tickets', 'Canal com o menu de tickets');
+      s.addChannelOption((c) => c.setName('categoria-tickets').setDescription('Categoria onde os tickets são criados').addChannelTypes(ChannelType.GuildCategory));
+      textChannel(s, 'ups', 'Canal de ups e rebaixamentos');
+      textChannel(s, 'advertencias', 'Canal de advertências');
+      textChannel(s, 'banidos', 'Canal de banidos');
+      textChannel(s, 'ranking', 'Canal do ranking semanal de pontos');
+      textChannel(s, 'anti-raid', 'Canal-armadilha: quem escrever nele é expulso na hora');
+      return s;
+    })
+    .addSubcommand((s) =>
+      s.setName('cargos').setDescription('Escolhe os cargos (só muda os que você preencher)')
+        .addRoleOption((o) => o.setName('membro').setDescription('Cargo dado a quem é aprovado no formulário'))
+        .addRoleOption((o) => o.setName('equipe').setDescription('Cargo da equipe (analisa formulários, tickets e moderação)'))
+        .addRoleOption((o) => o.setName('adv1').setDescription('Cargo da 1ª advertência'))
+        .addRoleOption((o) => o.setName('adv2').setDescription('Cargo da 2ª advertência')))
+    .addSubcommand((s) => {
+      s.setName('niveis').setDescription('Define a escada de cargos do /upar e /rebaixar, do mais baixo ao mais alto');
+      for (let i = 1; i <= RANK_SLOTS; i++) s.addRoleOption((o) => o.setName(`nivel${i}`).setDescription(`Nível ${i}${i === 1 ? ' (o mais baixo)' : ''}`).setRequired(i === 1));
+      return s;
+    })
+    .addSubcommand((s) =>
+      s.setName('regras').setDescription('Idade mínima, pontos e apelido')
+        .addIntegerOption((o) => o.setName('idade-minima').setDescription('Idade mínima do formulário').setMinValue(1).setMaxValue(99))
+        .addIntegerOption((o) => o.setName('pontos-por-ticket').setDescription('Pontos por ticket reivindicado').setMinValue(1).setMaxValue(1000))
+        .addIntegerOption((o) => o.setName('meta-semanal').setDescription('Meta de pontos por semana').setMinValue(1).setMaxValue(100000))
+        .addBooleanOption((o) => o.setName('trocar-apelido').setDescription('Ao aprovar, trocar o apelido para o nome do formulário')))
+    .addSubcommand((s) =>
+      s.setName('reacoes').setDescription('Reações automáticas em fotos, vídeos, memes e links de um canal')
+        .addChannelOption((c) => c.setName('canal').setDescription('Canal').setRequired(true).addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement))
+        .addStringOption((o) => o.setName('emojis').setDescription('Até 5 emojis separados por espaço (padrão: 🔥 😂)').setMaxLength(200))
+        .addBooleanOption((o) => o.setName('desligar').setDescription('Desliga as reações automáticas neste canal')))
+    .addSubcommand((s) =>
+      s.setName('texto').setDescription('Edita uma das mensagens automáticas')
+        .addStringOption((o) => o.setName('mensagem').setDescription('Qual mensagem').setRequired(true).addChoices(...TEXT_CHOICES))),
+  new SlashCommandBuilder().setName('painel-formulario').setDescription('Publica neste canal o botão do formulário de entrada').setDefaultMemberPermissions(MANAGE),
+  new SlashCommandBuilder().setName('painel-tickets').setDescription('Publica neste canal o menu para abrir tickets').setDefaultMemberPermissions(MANAGE),
+  new SlashCommandBuilder().setName('fechar-ticket').setDescription('Encerra o ticket deste canal (equipe ou quem reivindicou)'),
+  new SlashCommandBuilder()
+    .setName('upar').setDescription('Sobe o membro para o próximo cargo (equipe)')
+    .addUserOption(userOpt('membro', 'Quem vai ser upado'))
+    .addStringOption((o) => o.setName('motivo').setDescription('Motivo do up').setMaxLength(500)),
+  new SlashCommandBuilder()
+    .setName('rebaixar').setDescription('Desce o membro para o cargo anterior (equipe)')
+    .addUserOption(userOpt('membro', 'Quem vai ser rebaixado'))
+    .addStringOption((o) => o.setName('motivo').setDescription('Motivo do rebaixamento').setMaxLength(500)),
+  new SlashCommandBuilder()
+    .setName('adv').setDescription('Dá uma advertência. Na 3ª o membro é banido (equipe)')
+    .addUserOption(userOpt('membro', 'Quem vai receber a advertência'))
+    .addStringOption((o) => o.setName('motivo').setDescription('Motivo da advertência').setRequired(true).setMaxLength(500)),
+  new SlashCommandBuilder().setName('tirar-adv').setDescription('Remove a última advertência do membro (equipe)').addUserOption(userOpt('membro', 'De quem tirar')),
+  new SlashCommandBuilder().setName('advertencias').setDescription('Mostra as advertências de um membro (equipe)').addUserOption(userOpt('membro', 'Membro')),
+  new SlashCommandBuilder()
+    .setName('castigo').setDescription('Deixa o membro sem falar por um tempo (equipe)')
+    .addUserOption(userOpt('membro', 'Quem vai ficar de castigo'))
+    .addIntegerOption((o) => o.setName('minutos').setDescription('Duração em minutos (0 tira o castigo)').setRequired(true).setMinValue(0).setMaxValue(40320))
+    .addStringOption((o) => o.setName('motivo').setDescription('Motivo').setMaxLength(500)),
+  new SlashCommandBuilder()
+    .setName('limpar').setDescription('Apaga mensagens recentes deste canal (até 100)')
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageMessages)
+    .addIntegerOption((o) => o.setName('quantidade').setDescription('Quantas mensagens apagar').setRequired(true).setMinValue(1).setMaxValue(100)),
+  new SlashCommandBuilder().setName('pontos').setDescription('Mostra os pontos da semana').addUserOption(userOpt('membro', 'De quem (padrão: você)', false)),
+  new SlashCommandBuilder().setName('ranking-pontos').setDescription('Mostra o ranking de pontos da semana'),
+  new SlashCommandBuilder()
+    .setName('ajustar-pontos').setDescription('Adiciona ou remove pontos de alguém (administradores)')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .addUserOption(userOpt('membro', 'Membro'))
+    .addIntegerOption((o) => o.setName('quantidade').setDescription('Ex.: 10 para dar, -10 para tirar').setRequired(true).setMinValue(-1000).setMaxValue(1000))
+    .addStringOption((o) => o.setName('motivo').setDescription('Motivo do ajuste').setRequired(true).setMaxLength(200)),
+].map((c) => c.setContexts?.(0) ?? c); // 0 = só em servidores (nada de DM)
+
+// ===== Utilidades =====
+function isStaff(member) {
+  if (!member) return false;
+  if (member.permissions?.has(PermissionFlagsBits.Administrator)) return true;
+  const { staffRoleId } = getConfig(member.guild.id);
+  return !!staffRoleId && member.roles?.cache?.has(staffRoleId);
+}
+
+const canManage = (interaction) => interaction.memberPermissions?.has(MANAGE);
+const reviewerOf = (user) => ({ id: user.id, name: user.username });
+const ephemeral = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+
+// Anti-spam simples: limite de uso por pessoa (e por servidor no /setup).
+const cooldowns = new Map();
+function onCooldown(key, ms) {
+  const now = Date.now();
+  const until = cooldowns.get(key) || 0;
+  if (now < until) return Math.ceil((until - now) / 1000);
+  cooldowns.set(key, now + ms);
+  return 0;
+}
+setInterval(() => { const now = Date.now(); for (const [k, v] of cooldowns) if (v < now) cooldowns.delete(k); }, 10 * 60 * 1000).unref();
+
+// ===== Ciclo de vida =====
+client.once(Events.ClientReady, async (c) => {
+  console.log(`[bot] ${BOT_NAME} online como ${c.user.tag} em ${c.guilds.cache.size} servidor(es)`);
+  c.user.setActivity('/ajuda • cuidando dos servidores', { type: ActivityType.Watching });
+
+  // Comandos globais (valem em todos os servidores). Remove os antigos que eram só do servidor de origem.
+  await c.application.commands.set(commands.map((cmd) => cmd.toJSON()));
+  const home = process.env.GUILD_ID && c.guilds.cache.get(process.env.GUILD_ID);
+  if (home) await home.commands.set([]).catch(() => {});
+  console.log('[bot] Comandos registrados.');
+
+  for (const guild of c.guilds.cache.values()) await syncApprovedRoles(guild).catch(() => {});
+  db.prune();
+  setInterval(() => db.prune(), 24 * 60 * 60 * 1000).unref();
+  points.startWeeklyReset(c);
+});
+
+client.on(Events.GuildCreate, async (guild) => {
+  console.log(`[bot] Entrei no servidor ${guild.name} (${guild.id}) — ${guild.memberCount} membros`);
+  const ch = guild.systemChannel;
+  if (ch?.permissionsFor(guild.members.me)?.has([PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
+    await ch.send({
+      embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle(`E aí, ${guild.name}! ⚡`)
+        .setDescription(`${BIO}\n\nPara começar, um administrador pode usar **/setup** (cria tudo sozinho) e depois **/ajuda**.`)],
+    }).catch(() => {});
+  }
+});
+
+// Quando o Randolinha é removido de um servidor, apaga os dados dele (inclui dados pessoais dos formulários).
+client.on(Events.GuildDelete, (guild) => {
+  if (guild.available === false) return; // queda do Discord, não remoção
+  // O servidor de origem nunca é apagado: se o Randolinha for removida por engano, nada se perde.
+  if (guild.id === process.env.GUILD_ID) {
+    console.warn(`[bot] Fui removido do servidor de origem (${guild.name}). Os dados dele foram mantidos.`);
+    return;
+  }
+  console.log(`[bot] Saí do servidor ${guild.name} (${guild.id}). Apagando os dados dele.`);
+  db.purgeGuild(guild.id);
+});
+
+// Dá o cargo de membro a quem foi aprovado mas ficou sem ele (ex.: o cargo do bot estava baixo demais).
+async function syncApprovedRoles(guild) {
+  const { memberRoleId } = getConfig(guild.id);
+  if (!memberRoleId) return;
+  if (moderation.isPrivilegedRole(guild.roles.cache.get(memberRoleId))) {
+    console.warn(`[bot] ${guild.name}: o cargo de membro tem permissões de moderação; por segurança não vou distribuí-lo.`);
+    return;
+  }
+  const userIds = new Set(db.data.forms.filter((f) => f.guildId === guild.id && f.status === 'aprovado').map((f) => f.userId));
+  let fixed = 0;
+  for (const userId of userIds) {
+    if (forms.latestFormOf(guild.id, userId)?.status !== 'aprovado') continue;
+    const member = await guild.members.fetch(userId).catch(() => null);
+    if (!member || member.roles.cache.has(memberRoleId)) continue;
+    try {
+      await member.roles.add(memberRoleId, 'Aprovado anteriormente; cargo pendente');
+      fixed++;
+    } catch (e) {
+      console.error(`[bot] ${guild.name}: não consegui dar o cargo de membro (${e.message}). O cargo do Randolinha precisa estar acima de "Membro".`);
+      return;
+    }
+  }
+  if (fixed) console.log(`[bot] ${guild.name}: cargo de membro entregue a ${fixed} aprovado(s) que estavam sem ele.`);
+}
+
+// ===== Boas-vindas (e reentrada) =====
+client.on(Events.GuildMemberAdd, async (member) => {
+  const cfg = getConfig(member.guild.id);
+
+  // Quem já foi aprovado antes e voltou recebe o cargo de volta, sem novo formulário.
+  const last = forms.latestFormOf(member.guild.id, member.id);
+  const returning = last?.status === 'aprovado';
+  if (returning && cfg.memberRoleId && !moderation.isPrivilegedRole(member.guild.roles.cache.get(cfg.memberRoleId))) {
+    await member.roles.add(cfg.memberRoleId, `Reentrada: formulário #${last.id} já aprovado`).catch((e) => console.error('[bot] Erro ao devolver cargo:', e.message));
+  }
+  if (moderation.activeWarnings(member.guild.id, member.id).length) await moderation.syncWarnRoles(member);
+
+  if (!cfg.welcomeChannelId) return;
+  const channel = await member.guild.channels.fetch(cfg.welcomeChannelId).catch(() => null);
+  if (!channel?.isTextBased()) return;
+  const text = render(cfg.texts.welcome, {
+    usuario: `${member}`,
+    nome: member.user.username,
+    servidor: member.guild.name,
+    membros: member.guild.memberCount,
+    canal_formulario: cfg.formChannelId ? `<#${cfg.formChannelId}>` : 'o canal do formulário',
+  });
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setAuthor({ name: 'Novo membro!', iconURL: member.guild.iconURL() || undefined })
+    .setDescription(returning ? `${text}\n\n🔁 Bem-vindo(a) de volta! Seu acesso foi restaurado.` : text)
+    .setThumbnail(member.user.displayAvatarURL({ size: 256 }))
+    .setTimestamp();
+  await channel.send({ content: `${member}`, embeds: [embed] }).catch((e) => console.error('[bot] Erro nas boas-vindas:', e.message));
+});
+
+// ===== Volte sempre =====
+client.on(Events.GuildMemberRemove, async (member) => {
+  const cfg = getConfig(member.guild.id);
+  if (!cfg.goodbyeChannelId) return;
+  const channel = await member.guild.channels.fetch(cfg.goodbyeChannelId).catch(() => null);
+  if (!channel?.isTextBased()) return;
+  const user = member.user;
+  const text = render(cfg.texts.goodbye, {
+    usuario: `<@${member.id}>`,
+    nome: member.nickname || user?.globalName || user?.username || 'Alguém',
+    servidor: member.guild.name,
+    membros: member.guild.memberCount,
+  });
+  const embed = new EmbedBuilder().setColor(0x80848e).setDescription(text).setTimestamp();
+  if (user) embed.setThumbnail(user.displayAvatarURL({ size: 256 }));
+  await channel.send({ embeds: [embed] }).catch((e) => console.error('[bot] Erro no volte sempre:', e.message));
+});
+
+client.on(Events.ChannelDelete, (channel) => tickets.onChannelDelete(channel));
+client.on(Events.MessageCreate, (message) => {
+  antiraid.onMessage(message).catch((e) => console.error('[antiraid] Erro:', e));
+  autoreact.onMessage(message).catch((e) => console.error('[reações] Erro:', e));
+});
+client.on(Events.GuildBanAdd, (ban) => moderation.onBan(ban).catch((e) => console.error('[mod] Erro no anúncio de ban:', e)));
+
+// ===== Interações =====
+client.on(Events.InteractionCreate, async (interaction) => {
+  // Só dentro de servidores: em DM não há permissões para conferir.
+  if (!interaction.inGuild() || !interaction.member) {
+    if (interaction.isRepliable()) await interaction.reply(ephemeral('Use meus comandos dentro de um servidor. ⚡')).catch(() => {});
+    return;
+  }
+  try {
+    if (interaction.isChatInputCommand()) {
+      const wait = onCooldown(`${interaction.user.id}:cmd`, 2000);
+      if (wait) return interaction.reply(ephemeral(`⏳ Calma! Espere ${wait}s.`));
+      return await onCommand(interaction);
+    }
+    if (interaction.isButton()) return await onButton(interaction);
+    if (interaction.isStringSelectMenu() && interaction.customId === 'ticket:open') {
+      const wait = onCooldown(`${interaction.user.id}:ticket`, 10000);
+      if (wait) return interaction.reply(ephemeral(`⏳ Espere ${wait}s para abrir outro ticket.`));
+      return await tickets.openTicket(interaction, interaction.values[0]);
+    }
+    if (interaction.isModalSubmit()) return await onModal(interaction);
+  } catch (err) {
+    console.error('[bot] Erro na interação:', err);
+    const reply = ephemeral('❌ Algo deu errado. Tente de novo ou avise a equipe.');
+    if (interaction.deferred || interaction.replied) await interaction.editReply(reply).catch(() => {});
+    else await interaction.reply(reply).catch(() => {});
+  }
+});
+
+async function onCommand(interaction) {
+  const name = interaction.commandName;
+  const guild = interaction.guild;
+
+  switch (name) {
+    case 'ajuda':
+      return interaction.reply({ embeds: [helpEmbed()], flags: MessageFlags.Ephemeral });
+
+    case 'sobre': {
+      const embed = new EmbedBuilder()
+        .setColor(0x5865f2)
+        .setTitle(`Sobre o ${BOT_NAME} ⚡`)
+        .setDescription(BIO)
+        .addFields(
+          { name: 'Criador', value: OWNER_TAG, inline: true },
+          { name: 'Servidores', value: String(client.guilds.cache.size), inline: true },
+          { name: 'Online desde', value: `<t:${Math.floor((Date.now() - client.uptime) / 1000)}:R>`, inline: true },
+          { name: 'Privacidade', value: 'Respostas do formulário ficam visíveis só para a equipe do servidor. Dados antigos são apagados sozinhos, e se eu for removido de um servidor apago os dados dele. Veja os botões abaixo.' },
+        )
+        .setThumbnail(client.user.displayAvatarURL({ size: 256 }));
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Me adicione ao seu servidor').setURL(inviteUrl()),
+        new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Termos de Uso').setURL(`${LEGAL_URL}#termos`),
+        new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Privacidade').setURL(`${LEGAL_URL}#privacidade`),
+      );
+      return interaction.reply({ embeds: [embed], components: [row], flags: MessageFlags.Ephemeral });
+    }
+
+    case 'setup': {
+      if (!canManage(interaction)) return interaction.reply(ephemeral('🚫 Só quem pode gerenciar o servidor.'));
+      const wait = onCooldown(`${guild.id}:setup`, 60000);
+      if (wait) return interaction.reply(ephemeral(`⏳ O setup acabou de rodar. Espere ${wait}s.`));
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      const res = await runSetup(guild).catch((e) => ({ ok: false, message: `❌ Erro no setup: ${e.message}` }));
+      return interaction.editReply({ content: res.message.slice(0, 2000), allowedMentions: { parse: [] } });
+    }
+
+    case 'configurar':
+      if (!canManage(interaction)) return interaction.reply(ephemeral('🚫 Só quem pode gerenciar o servidor.'));
+      return onConfigure(interaction);
+
+    case 'painel-formulario':
+    case 'painel-tickets': {
+      // Confere no código também: as permissões padrão de comando podem ser alteradas em Integrações.
+      if (!canManage(interaction)) return interaction.reply(ephemeral('🚫 Só quem pode gerenciar o servidor.'));
+      const msg = name === 'painel-tickets' ? tickets.ticketPanelMessage(guild) : forms.formPanelMessage(guild);
+      const sent = await interaction.channel.send(msg).catch((e) => e);
+      if (sent instanceof Error) return interaction.reply(ephemeral(`❌ Não consegui enviar aqui: ${sent.message}`));
+      return interaction.reply(ephemeral('✅ Painel publicado.'));
+    }
+
+    case 'fechar-ticket': {
+      const ticket = db.data.tickets.find((t) => t.guildId === guild.id && t.channelId === interaction.channelId && t.status === 'aberto');
+      if (!ticket) return interaction.reply(ephemeral('Este canal não é um ticket aberto.'));
+      if (!tickets.canClose(interaction.member, ticket, isStaff(interaction.member))) return interaction.reply(ephemeral('🚫 Apenas a equipe ou quem reivindicou pode encerrar este ticket.'));
+      await interaction.reply(ephemeral('Encerrando...'));
+      const res = await tickets.closeTicket(client, ticket.id, reviewerOf(interaction.user), guild.id);
+      return interaction.editReply(res.message).catch(() => {});
+    }
+
+    case 'upar':
+    case 'rebaixar':
+    case 'adv':
+    case 'tirar-adv':
+    case 'advertencias':
+    case 'castigo':
+      return onModeration(interaction);
+
+    case 'limpar': {
+      if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageMessages)) return interaction.reply(ephemeral('🚫 Você precisa da permissão Gerenciar Mensagens.'));
+      const amount = interaction.options.getInteger('quantidade', true);
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+      const deleted = await interaction.channel.bulkDelete(amount, true).catch((e) => e);
+      if (deleted instanceof Error) return interaction.editReply(`❌ Não consegui apagar: ${deleted.message}`);
+      return interaction.editReply(`🧹 Apaguei ${deleted.size} mensagem(ns). Mensagens com mais de 14 dias o Discord não deixa apagar em massa.`);
+    }
+
+    case 'pontos': {
+      const user = interaction.options.getUser('membro') || interaction.user;
+      return interaction.reply({ embeds: [points.userEmbed(guild.id, user)], flags: MessageFlags.Ephemeral });
+    }
+    case 'ranking-pontos':
+      return interaction.reply({ embeds: [points.rankingEmbed(guild)], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+    case 'ajustar-pontos': {
+      if (!interaction.memberPermissions?.has(PermissionFlagsBits.Administrator)) return interaction.reply(ephemeral('🚫 Só administradores podem ajustar pontos.'));
+      const user = interaction.options.getUser('membro', true);
+      const amount = interaction.options.getInteger('quantidade', true);
+      if (amount === 0) return interaction.reply(ephemeral('A quantidade não pode ser 0.'));
+      const reason = interaction.options.getString('motivo', true);
+      points.addPoints({ guildId: guild.id, userId: user.id, username: user.username, amount, reason: `Ajuste: ${reason}`, by: reviewerOf(interaction.user) });
+      const total = points.userWeekTotal(guild.id, user.id);
+      return interaction.reply(ephemeral(`✅ ${amount > 0 ? '+' : ''}${amount} pontos para ${user}. Total da semana: **${total}/${getConfig(guild.id).weeklyGoal}**.`));
+    }
+  }
+}
+
+function helpEmbed() {
+  return new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`📖 Comandos da ${BOT_NAME}`)
+    .addFields(
+      { name: '⚙️ Configuração (gerenciar servidor)', value: '`/setup` cria tudo sozinho\n`/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
+      { name: '📋 Formulário', value: 'Botão no canal de entrada → a equipe aprova ou recusa no canal de análise.' },
+      { name: '🎫 Tickets', value: 'Menu no canal de tickets • botão **Reivindicar** (+pontos) • `/fechar-ticket`' },
+      { name: '🛡️ Moderação (equipe)', value: '`/upar` • `/rebaixar` • `/adv` (3ª = ban) • `/tirar-adv` • `/advertencias` • `/castigo` • `/limpar`' },
+      { name: '🚨 Anti-raid', value: 'Quem escrever no canal anti-raid é **expulso na hora**. Configure com `/configurar canais anti-raid:`.' },
+      { name: '🔥 Reações automáticas', value: 'Reajo sozinho em fotos, vídeos, memes e links. Configure com `/configurar reacoes`.' },
+      { name: '⭐ Pontos', value: '`/pontos` • `/ranking-pontos` • `/ajustar-pontos` (admins). Zera toda segunda 00:00 (Brasília).' },
+      { name: '⚡ Outros', value: '`/sobre` • `/ajuda`' },
+    );
+}
+
+async function onConfigure(interaction) {
+  const guild = interaction.guild;
+  const sub = interaction.options.getSubcommand();
+  const o = interaction.options;
+
+  if (sub === 'ver') return interaction.reply({ embeds: [configEmbed(guild)], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+
+  if (sub === 'texto') {
+    const key = o.getString('mensagem', true);
+    const cfg = getConfig(guild.id);
+    const modal = new ModalBuilder()
+      .setCustomId(`config:text:${key}`)
+      .setTitle('Editar mensagem')
+      .addComponents(new ActionRowBuilder().addComponents(
+        new TextInputBuilder().setCustomId('text').setLabel('Texto (vazio = voltar ao padrão)').setStyle(TextInputStyle.Paragraph)
+          .setRequired(false).setMaxLength(1800).setValue(cfg.texts[key].slice(0, 1800)),
+      ));
+    return interaction.showModal(modal);
+  }
+
+  const patch = {};
+  if (sub === 'canais') {
+    const map = {
+      'boas-vindas': 'welcomeChannelId', 'volte-sempre': 'goodbyeChannelId', formulario: 'formChannelId', analise: 'reviewChannelId',
+      'painel-tickets': 'ticketPanelChannelId', 'categoria-tickets': 'ticketCategoryId', ups: 'rankLogChannelId',
+      advertencias: 'warnLogChannelId', banidos: 'banLogChannelId', ranking: 'pointsChannelId', 'anti-raid': 'raidTrapChannelId',
+    };
+    for (const [opt, key] of Object.entries(map)) { const ch = o.getChannel(opt); if (ch) patch[key] = ch.id; }
+    if (patch.raidTrapChannelId) {
+      const err = trapChannelError(guild, patch.raidTrapChannelId, { ...getConfig(guild.id), ...patch });
+      if (err) return interaction.reply(ephemeral(err));
+    }
+  }
+  if (sub === 'cargos') {
+    const map = { membro: 'memberRoleId', equipe: 'staffRoleId', adv1: 'warn1RoleId', adv2: 'warn2RoleId' };
+    for (const [opt, key] of Object.entries(map)) {
+      const role = o.getRole(opt);
+      if (!role) continue;
+      // Equipe não é dado pelo bot; os outros são, então passam pela checagem de segurança.
+      const err = key === 'staffRoleId' ? basicRoleError(guild, role) : grantableRoleError(interaction.member, role);
+      if (err) return interaction.reply(ephemeral(err));
+      if (key !== 'staffRoleId' && moderation.isPrivilegedRole(role)) {
+        return interaction.reply(ephemeral(`🚫 ${role} tem permissões de moderação (banir, expulsar, gerenciar...). O Randolinha dá esse cargo automaticamente, então ele precisa ser um cargo comum, sem poderes.`));
+      }
+      patch[key] = role.id;
+    }
+  }
+  if (sub === 'niveis') {
+    const ids = [];
+    for (let i = 1; i <= RANK_SLOTS; i++) {
+      const role = o.getRole(`nivel${i}`);
+      if (!role) continue;
+      const err = grantableRoleError(interaction.member, role);
+      if (err) return interaction.reply(ephemeral(err));
+      if (!ids.includes(role.id)) ids.push(role.id);
+    }
+    patch.rankRoleIds = ids;
+  }
+  if (sub === 'reacoes') {
+    const ch = o.getChannel('canal', true);
+    const map = { ...getConfig(guild.id).autoReact };
+    if (o.getBoolean('desligar')) {
+      delete map[ch.id];
+    } else {
+      const raw = o.getString('emojis');
+      const list = raw ? autoreact.parseEmojis(raw, guild) : autoreact.DEFAULT_EMOJIS;
+      if (!list.length) return interaction.reply(ephemeral('🚫 Não achei nenhum emoji válido. Use emojis normais ou emojis personalizados **deste** servidor.'));
+      if (!map[ch.id] && Object.keys(map).length >= autoreact.MAX_CHANNELS) return interaction.reply(ephemeral(`🚫 Limite de ${autoreact.MAX_CHANNELS} canais com reações automáticas.`));
+      map[ch.id] = list;
+    }
+    patch.autoReact = map;
+  }
+  if (sub === 'regras') {
+    if (o.getInteger('idade-minima') !== null) patch.minAge = o.getInteger('idade-minima');
+    if (o.getInteger('pontos-por-ticket') !== null) patch.pointsPerTicket = o.getInteger('pontos-por-ticket');
+    if (o.getInteger('meta-semanal') !== null) patch.weeklyGoal = o.getInteger('meta-semanal');
+    if (o.getBoolean('trocar-apelido') !== null) patch.setNickname = o.getBoolean('trocar-apelido');
+  }
+  if (!Object.keys(patch).length) return interaction.reply(ephemeral('Nada para mudar: preencha pelo menos uma opção.'));
+  setConfig(guild.id, patch);
+  return interaction.reply({ content: '✅ Configuração salva!', embeds: [configEmbed(guild)], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+}
+
+function basicRoleError(guild, role) {
+  if (role.id === guild.id) return '🚫 @everyone não pode ser usado aqui.';
+  if (role.managed) return `🚫 O cargo ${role} pertence a outro bot/integração e não pode ser usado.`;
+  return null;
+}
+
+/**
+ * Segurança: cargos que o Randolinha vai DAR (membro, advs, níveis) não podem ser perigosos nem acima de quem
+ * está configurando. Senão alguém com "Gerenciar servidor" poderia se promover usando o bot.
+ */
+function grantableRoleError(member, role) {
+  const basic = basicRoleError(member.guild, role);
+  if (basic) return basic;
+  const dangerous = [PermissionFlagsBits.Administrator, PermissionFlagsBits.ManageGuild, PermissionFlagsBits.ManageRoles, PermissionFlagsBits.ManageWebhooks];
+  if (dangerous.some((p) => role.permissions.has(p))) {
+    return `🚫 ${role} tem permissões de administração (Administrador, Gerenciar servidor, cargos ou webhooks). Por segurança, o Randolinha não distribui esse cargo.`;
+  }
+  const isOwner = member.id === member.guild.ownerId;
+  if (!isOwner && role.comparePositionTo(member.roles.highest) >= 0) return `🚫 ${role} é igual ou maior que o seu cargo mais alto.`;
+  if (role.comparePositionTo(member.guild.members.me.roles.highest) >= 0) return `⚠️ ${role} está acima do meu cargo. Suba o cargo do Randolinha antes, senão não consigo dar ${role}.`;
+  return null;
+}
+
+function configEmbed(guild) {
+  const cfg = getConfig(guild.id);
+  const ch = (id) => (id ? `<#${id}>` : '—');
+  const ro = (id) => (id ? `<@&${id}>` : '—');
+  return new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`⚙️ Configuração — ${guild.name}`.slice(0, 256))
+    .addFields(
+      { name: 'Canais', value: [
+        `Boas-vindas: ${ch(cfg.welcomeChannelId)}`, `Volte sempre: ${ch(cfg.goodbyeChannelId)}`, `Formulário: ${ch(cfg.formChannelId)}`,
+        `Análise: ${ch(cfg.reviewChannelId)}`, `Painel de tickets: ${ch(cfg.ticketPanelChannelId)}`, `Categoria dos tickets: ${ch(cfg.ticketCategoryId)}`,
+        `Ups: ${ch(cfg.rankLogChannelId)}`, `Advertências: ${ch(cfg.warnLogChannelId)}`, `Banidos: ${ch(cfg.banLogChannelId)}`, `Ranking: ${ch(cfg.pointsChannelId)}`, `Anti-raid: ${ch(cfg.raidTrapChannelId)}`,
+      ].join('\n') },
+      { name: 'Cargos', value: `Membro: ${ro(cfg.memberRoleId)}\nEquipe: ${ro(cfg.staffRoleId)}\n1ª adv: ${ro(cfg.warn1RoleId)}\n2ª adv: ${ro(cfg.warn2RoleId)}`, inline: true },
+      { name: 'Níveis (baixo → alto)', value: cfg.rankRoleIds.map(ro).join(' → ') || '—', inline: true },
+      { name: 'Reações automáticas', value: Object.entries(cfg.autoReact).map(([id, l]) => `${ch(id)} ${l.join(' ')}`).join('\n') || '—' },
+      { name: 'Regras', value: `Idade mínima: ${cfg.minAge}\nPontos por ticket: ${cfg.pointsPerTicket}\nMeta semanal: ${cfg.weeklyGoal}\nTrocar apelido: ${cfg.setNickname ? 'sim' : 'não'}` },
+    );
+}
+
+// Anti-abuso: se a conta de alguém da equipe for roubada, ela não consegue banir/castigar o servidor inteiro.
+const modActions = new Map();
+const MOD_LIMIT = 8;
+const MOD_WINDOW_MS = 5 * 60 * 1000;
+setInterval(() => { const now = Date.now(); for (const [k, l] of modActions) if (!l.some((t) => now - t < MOD_WINDOW_MS)) modActions.delete(k); }, 10 * 60 * 1000).unref();
+
+/** O canal anti-raid expulsa quem escreve nele: não pode ser um canal que as pessoas usam. */
+function trapChannelError(guild, channelId, cfg) {
+  const used = [cfg.welcomeChannelId, cfg.goodbyeChannelId, cfg.formChannelId, cfg.reviewChannelId, cfg.ticketPanelChannelId,
+    cfg.rankLogChannelId, cfg.warnLogChannelId, cfg.banLogChannelId, cfg.pointsChannelId, cfg.generalChannelId, cfg.commandsChannelId,
+    ...Object.keys(cfg.autoReact || {})];
+  if (used.includes(channelId)) return '🚫 Esse canal já é usado pelo Randolinha para outra coisa. O canal anti-raid precisa ser um canal só dele (quem escrever lá é expulso).';
+  if (channelId === guild.systemChannelId || channelId === guild.rulesChannelId) return '🚫 Esse é o canal de sistema/regras do servidor. Escolha um canal vazio, só para o anti-raid.';
+  return null;
+}
+
+async function onModeration(interaction) {
+  if (!isStaff(interaction.member)) return interaction.reply(ephemeral('🚫 Apenas administradores e a Equipe podem usar este comando.'));
+  const guildId = interaction.guildId;
+  const user = interaction.options.getUser('membro', true);
+  if (interaction.commandName === 'advertencias') {
+    return interaction.reply({ embeds: [moderation.warningsSummary(guildId, user)], flags: MessageFlags.Ephemeral });
+  }
+  const target = await interaction.guild.members.fetch(user.id).catch(() => null);
+  if (!target) return interaction.reply(ephemeral('Esse usuário não está no servidor.'));
+  if (!moderation.isBoss(interaction.member)) {
+    const now = Date.now();
+    const key = `${guildId}:${interaction.user.id}`;
+    const recent = (modActions.get(key) || []).filter((t) => now - t < MOD_WINDOW_MS);
+    if (recent.length >= MOD_LIMIT) {
+      return interaction.reply(ephemeral(`🛑 Limite de segurança: no máximo ${MOD_LIMIT} ações de moderação a cada ${MOD_WINDOW_MS / 60000} minutos. Espere um pouco ou peça a um administrador.`));
+    }
+    recent.push(now);
+    modActions.set(key, recent);
+  }
+  const reason = interaction.options.getString('motivo')?.trim() || '';
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  let res;
+  switch (interaction.commandName) {
+    case 'upar': res = await moderation.changeRank(interaction.member, target, 1, reason); break;
+    case 'rebaixar': res = await moderation.changeRank(interaction.member, target, -1, reason); break;
+    case 'adv': res = await moderation.warn(interaction.member, target, reason); break;
+    case 'tirar-adv': res = await moderation.removeWarning(interaction.member, target); break;
+    case 'castigo': res = await timeout(interaction.member, target, interaction.options.getInteger('minutos', true), reason); break;
+  }
+  return interaction.editReply({ content: res.message, allowedMentions: { parse: [] } });
+}
+
+async function timeout(executor, target, minutes, reason) {
+  const err = moderation.checkHierarchy(executor, target);
+  if (err) return { ok: false, message: err };
+  if (!target.moderatable) return { ok: false, message: 'Não consigo castigar esse membro (cargo dele é maior que o meu ou ele é administrador).' };
+  const why = `${minutes ? 'Castigo' : 'Fim do castigo'} por ${executor.user.username}${reason ? `: ${reason}` : ''}`;
+  try {
+    await target.timeout(minutes ? minutes * 60 * 1000 : null, why.slice(0, 512));
+  } catch (e) {
+    return { ok: false, message: `Não consegui: ${e.message}` };
+  }
+  if (!minutes) return { ok: true, message: `✅ Castigo de ${target} removido.` };
+  await target.send(`🔇 Você ficou de castigo por **${minutes} min** no **${target.guild.name}**.${reason ? `\nMotivo: ${reason}` : ''}`).catch(() => {});
+  return { ok: true, message: `🔇 ${target} ficou de castigo por ${minutes} min.` };
+}
+
+async function onButton(interaction) {
+  const [scope, action, id] = interaction.customId.split(':');
+
+  if (scope === 'form' && action === 'open') {
+    return interaction.showModal(forms.buildFormModal(interaction.guild.name));
+  }
+
+  if (scope === 'form' && (action === 'approve' || action === 'reject')) {
+    if (!isStaff(interaction.member)) return interaction.reply(ephemeral('🚫 Apenas administradores e a Equipe podem analisar formulários.'));
+    if (action === 'reject') return interaction.showModal(forms.buildRejectModal(id));
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const res = await forms.decide(client, id, 'aprovado', reviewerOf(interaction.user), null, interaction.guildId);
+    return interaction.editReply({ content: res.message, allowedMentions: { parse: [] } });
+  }
+
+  if (scope === 'ticket' && action === 'claim') return tickets.claimTicket(interaction, id);
+
+  if (scope === 'ticket' && action === 'close') {
+    const ticket = db.data.tickets.find((t) => t.id === Number(id) && t.guildId === interaction.guildId);
+    if (!tickets.canClose(interaction.member, ticket, isStaff(interaction.member))) return interaction.reply(ephemeral('🚫 Apenas a equipe ou quem reivindicou pode encerrar este ticket.'));
+    await interaction.reply(ephemeral('Encerrando...'));
+    const res = await tickets.closeTicket(client, id, reviewerOf(interaction.user), interaction.guildId);
+    return interaction.editReply(res.message).catch(() => {});
+  }
+}
+
+async function onModal(interaction) {
+  if (interaction.customId === 'form:submit') return forms.handleSubmit(interaction);
+  const [scope, action, id] = interaction.customId.split(':');
+
+  if (scope === 'form' && action === 'rejectreason') {
+    if (!isStaff(interaction.member)) return interaction.reply(ephemeral('🚫 Sem permissão.'));
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const reason = interaction.fields.getTextInputValue('reason');
+    const res = await forms.decide(client, id, 'recusado', reviewerOf(interaction.user), reason, interaction.guildId);
+    return interaction.editReply({ content: res.message, allowedMentions: { parse: [] } });
+  }
+
+  if (scope === 'config' && action === 'text') {
+    if (!canManage(interaction)) return interaction.reply(ephemeral('🚫 Sem permissão.'));
+    if (!Object.hasOwn(DEFAULT_TEXTS, id)) return interaction.reply(ephemeral('Mensagem inválida.'));
+    const value = interaction.fields.getTextInputValue('text').replace(/\r\n/g, '\n').trim();
+    const texts = { ...(db.guild(interaction.guildId).config.texts || {}) };
+    if (!value || value === DEFAULT_TEXTS[id]) delete texts[id];
+    else texts[id] = value.slice(0, 1800);
+    setConfig(interaction.guildId, { texts });
+    return interaction.reply(ephemeral(value ? '✅ Mensagem salva!' : '✅ Mensagem voltou ao texto padrão.'));
+  }
+}
+
+module.exports = { client, BIO };

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 600" width="1500" height="600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#05030c"/>
+      <stop offset="0.5" stop-color="#1e1038"/>
+      <stop offset="1" stop-color="#3b0764"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="70%" cy="45%" r="45%">
+      <stop offset="0" stop-color="#7c3aed" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7c3aed" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="neon" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#a855f7"/>
+    </linearGradient>
+    <linearGradient id="grid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a855f7" stop-opacity="0"/>
+      <stop offset="1" stop-color="#a855f7" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fef08a"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-50%" width="140%" height="200%">
+      <feGaussianBlur stdDeviation="8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softglow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1500" height="600" fill="url(#bg)"/>
+  <rect width="1500" height="600" fill="url(#halo)"/>
+
+  <!-- chão de grade em perspectiva -->
+  <g stroke="url(#grid)" stroke-width="2" fill="none">
+    
+    <path d="M750 430 L 750 600"/><path d="M750 430 L 590 600"/><path d="M750 430 L 430 600"/><path d="M750 430 L 270 600"/>
+    <path d="M750 430 L 110 600"/><path d="M750 430 L 910 600"/><path d="M750 430 L 1070 600"/><path d="M750 430 L 1230 600"/>
+    <path d="M750 430 L 1390 600"/>
+  </g>
+  <g stroke="#a855f7" stroke-width="2"><path d="M0 455 H1500" opacity="0.25"/><path d="M0 490 H1500" opacity="0.35"/><path d="M0 535 H1500" opacity="0.45"/><path d="M0 590 H1500" opacity="0.55"/></g>
+  <path d="M0 430 H1500" stroke="#a855f7" stroke-width="3" opacity="0.7" filter="url(#softglow)"/>
+
+  <!-- trilhas de circuito -->
+  <g stroke="#22d3ee" stroke-width="3" fill="none" opacity="0.55" filter="url(#softglow)">
+    <path d="M0 90 H140 L180 130 H330"/>
+    <path d="M0 170 H90 L120 200 H220"/>
+    <path d="M1500 70 H1330 L1290 110 H1180"/>
+    <path d="M1500 360 H1400 L1370 330 H1290"/>
+  </g>
+  <g fill="#22d3ee" filter="url(#softglow)">
+    <circle cx="330" cy="130" r="6"/><circle cx="220" cy="200" r="5"/>
+    <circle cx="1180" cy="110" r="6"/><circle cx="1290" cy="330" r="5"/>
+  </g>
+
+  <!-- raios -->
+  <path d="M492 60 L 440 160 L 476 160 L 456 240 L 528 130 L 490 130 L 512 60 Z" fill="url(#bolt)" filter="url(#glow)"/>
+  <path d="M1430 440 L 1398 504 L 1422 504 L 1408 556 L 1454 486 L 1430 486 L 1444 440 Z" fill="url(#bolt)" filter="url(#glow)" opacity="0.9"/>
+
+  <!-- nome -->
+  <text x="985" y="290" text-anchor="middle" font-family="Arial Black, Impact, Arial, sans-serif" font-weight="900"
+        font-size="148" letter-spacing="6" fill="none" stroke="#a855f7" stroke-width="10" opacity="0.6" filter="url(#glow)">RANDOLINHA</text>
+  <text x="985" y="290" text-anchor="middle" font-family="Arial Black, Impact, Arial, sans-serif" font-weight="900"
+        font-size="148" letter-spacing="6" fill="url(#neon)">RANDOLINHA</text>
+
+  <!-- subtítulo -->
+  <rect x="615" y="325" width="740" height="62" rx="31" fill="#0b0b14" stroke="url(#neon)" stroke-width="3" opacity="0.92"/>
+  <text x="985" y="367" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="25" fill="#e0e7ff" letter-spacing="1">
+    BOAS-VINDAS  •  TICKETS  •  MODERAÇÃO  •  PONTOS
+  </text>
+</svg>

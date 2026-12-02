@@ -1,0 +1,19 @@
+[Unit]
+Description=Randolinha - bot do Discord
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=randolinha
+Group=randolinha
+WorkingDirectory=/opt/randolinha
+ExecStart=/usr/bin/node src/index.js
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+# Segurança: o bot não ganha privilégios extras.
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Randolinha: Termos e Privacidade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: documento formal e calmo, com a cara do bot só no topo.
+   IDEA: a "ficha" do Randolinha: cabeçalho escuro como o perfil dele no Discord, corpo como um regulamento bem diagramado.
+   PICTURE: o avatar do Randolinha grande no cabeçalho, sobre o fundo escuro dele.
+   COLOUR and TYPE: fundo #0c0a18 só no topo, ciano #22d3ee como acento; corpo claro (escuro à noite). Rajdhani nos títulos, Inter no texto.
+   LAYOUT: cabeçalho em faixa cheia; abas Termos | Privacidade; texto numa coluna de leitura com índice. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f7fb,#0f0e17);--ink:light-dark(#16151f,#e7e6f2);--muted:light-dark(#5b5970,#a9a7bd);--line:light-dark(#e3e2ee,#262438);--card:light-dark(#ffffff,#15131f);--accent:light-dark(#0e7490,#22d3ee);--hero:#0c0a18}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rajdhani,Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+a{color:var(--accent)}
+.hero{background:var(--hero);color:#f1f0ff;padding:clamp(28px,5vw,56px) max(5vw,16px) 0}
+.hero-in{max-width:980px;margin:0 auto;display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,4vw,40px);align-items:center}
+.avatar{width:clamp(110px,18vw,168px);aspect-ratio:1;border-radius:50%;border:3px solid #22d3ee;box-shadow:0 0 0 6px rgba(34,211,238,.12),0 18px 40px rgba(0,0,0,.45);display:block}
+.hero h1{font-size:clamp(34px,5.4vw,52px)}
+.hero p{margin:10px 0 0;color:#c9c7de;max-width:60ch}
+.tabs{max-width:980px;margin:clamp(24px,4vw,40px) auto 0;display:flex;gap:4px;flex-wrap:wrap}
+.tabs a{color:#c9c7de;text-decoration:none;font:600 16px Inter,sans-serif;padding:12px 20px;border-radius:10px 10px 0 0;min-height:44px;display:inline-flex;align-items:center}
+.tabs a[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tabs a:focus-visible{outline:2px solid #22d3ee;outline-offset:-2px}
+main{max-width:980px;margin:0 auto;padding:clamp(24px,4vw,48px) max(5vw,16px) 64px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px}
+nav.toc{position:sticky;top:24px;align-self:start;font-size:14px}
+nav.toc b{display:block;margin-bottom:8px;color:var(--muted);font-weight:600}
+nav.toc a{display:block;padding:5px 0;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+nav.toc a:hover{color:var(--accent)}
+article h2{font-size:34px;margin-bottom:6px}
+.meta{color:var(--muted);font-size:14px;margin:0 0 24px}
+.summary{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:28px}
+.summary ul{margin:8px 0 0;padding-left:20px}
+article h3{font-size:22px;margin:32px 0 8px;scroll-margin-top:16px}
+article p,article li{max-width:70ch}
+article ul{padding-left:22px}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:13px}
+td:last-child{white-space:nowrap}
+.doc[hidden]{display:none}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-align:center;padding:24px 16px}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);gap:20px}nav.toc{position:static}}
+@media(max-width:600px){.hero-in{grid-template-columns:minmax(0,1fr);justify-items:start}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;color:var(--muted);font-size:12px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-in">
+    <img class="avatar" src="AVATAR_DATA" alt="Avatar do Randolinha">
+    <div>
+      <h1>Randolinha ⚡</h1>
+      <p>Bot brasileiro de Discord para boas-vindas, formulário de entrada, tickets, moderação e pontos. Criado por <b>@tio_rafas</b>.</p>
+    </div>
+  </div>
+  <div class="tabs" role="tablist">
+    <a href="#termos" id="tab-termos" role="tab">Termos de Uso</a>
+    <a href="#privacidade" id="tab-privacidade" role="tab">Política de Privacidade</a>
+  </div>
+</header>
+
+<main>
+<nav class="toc" id="toc" aria-label="Nesta página"></nav>
+
+<article class="doc" id="doc-termos" data-tab="termos">
+  <h2>Termos de Uso</h2>
+  <p class="meta">Última atualização: 2 de dezembro de 2026</p>
+  <div class="summary"><b>Resumo</b>
+    <ul>
+      <li>O Randolinha é gratuito e vem "como está", sem garantia de funcionar 100% do tempo.</li>
+      <li>Quem adiciona o bot ao servidor é responsável por configurá-lo e pelas decisões da equipe daquele servidor.</li>
+      <li>É proibido usar o bot para quebrar as regras do Discord ou as leis do Brasil.</li>
+    </ul>
+  </div>
+
+  <h3 id="t1">1. Aceitação</h3>
+  <p>Ao adicionar o Randolinha a um servidor ou usar qualquer comando, botão ou formulário dele, você concorda com estes Termos e com a <a href="#privacidade">Política de Privacidade</a>. Se não concordar, não use o bot e remova-o do seu servidor.</p>
+
+  <h3 id="t2">2. O que o Randolinha faz</h3>
+  <ul>
+    <li>Mensagens de boas-vindas e de saída.</li>
+    <li>Formulário de entrada, que a equipe do servidor aprova ou recusa.</li>
+    <li>Tickets de atendimento, com reivindicação e pontos semanais para a equipe.</li>
+    <li>Moderação: subir e descer cargos, advertências (a 3ª advertência bane o membro), castigo e limpeza de mensagens.</li>
+    <li>Anti-raid: quem escreve no canal-armadilha é expulso automaticamente.</li>
+    <li>Reações automáticas em canais de mídia e criação automática de canais e cargos com o comando <code>/setup</code>.</li>
+  </ul>
+
+  <h3 id="t3">3. Responsabilidade de quem administra o servidor</h3>
+  <p>Os administradores e a equipe de cada servidor escolhem como o Randolinha funciona ali: quais canais e cargos usar, quem aprova formulários, quem recebe advertências e qual canal é a armadilha anti-raid. As decisões de moderação (aprovar, recusar, advertir, banir, castigar ou expulsar) são da equipe daquele servidor, não do criador do bot.</p>
+  <p>Quem administra o servidor deve avisar os membros que o Randolinha está em uso e que o formulário de entrada coleta as informações descritas na Política de Privacidade.</p>
+
+  <h3 id="t4">4. Uso proibido</h3>
+  <p>Você não pode usar o Randolinha para:</p>
+  <ul>
+    <li>quebrar os <a href="https://discord.com/terms">Termos de Serviço</a> ou as <a href="https://discord.com/guidelines">Diretrizes da Comunidade</a> do Discord;</li>
+    <li>assediar, perseguir, expor ou discriminar pessoas;</li>
+    <li>coletar dados de pessoas sem que elas saibam, ou pedir no formulário informações sensíveis além das previstas;</li>
+    <li>enviar spam, golpes ou conteúdo ilegal;</li>
+    <li>tentar invadir, sobrecarregar ou explorar falhas do bot.</li>
+  </ul>
+
+  <h3 id="t5">5. Idade</h3>
+  <p>Para usar o Discord é preciso ter a idade mínima exigida pelo próprio Discord no seu país. Cada servidor pode exigir uma idade maior no formulário de entrada (o padrão do Randolinha é 16 anos).</p>
+
+  <h3 id="t6">6. Disponibilidade e garantias</h3>
+  <p>O Randolinha é um projeto gratuito e independente. Ele pode ficar fora do ar, mudar, ganhar ou perder funções e até ser encerrado a qualquer momento, com ou sem aviso. O bot é oferecido "como está", sem garantia de funcionamento contínuo ou livre de erros.</p>
+
+  <h3 id="t7">7. Limitação de responsabilidade</h3>
+  <p>Na medida permitida pela lei, o criador do Randolinha não responde por danos que venham do uso ou da falta de funcionamento do bot. Isso inclui expulsões, banimentos ou cargos dados ou retirados por configuração ou decisão da equipe de um servidor, e mensagens perdidas ou apagadas.</p>
+
+  <h3 id="t8">8. Suspensão</h3>
+  <p>O criador pode bloquear o uso do Randolinha em servidores que desrespeitem estes Termos, e pode remover o bot de servidores assim.</p>
+
+  <h3 id="t9">9. Mudanças nestes Termos</h3>
+  <p>Estes Termos podem mudar. A data no topo mostra a última versão. Continuar usando o bot depois de uma mudança significa aceitar a nova versão.</p>
+
+  <h3 id="t10">10. Lei aplicável e contato</h3>
+  <p>Estes Termos seguem as leis do Brasil. Dúvidas: fale com <b>@tio_rafas</b> no Discord ou no servidor <b>Proibido Randolas</b>.</p>
+</article>
+
+<article class="doc" id="doc-privacidade" data-tab="privacidade">
+  <h2>Política de Privacidade</h2>
+  <p class="meta">Última atualização: 2 de dezembro de 2026</p>
+  <div class="summary"><b>Resumo</b>
+    <ul>
+      <li>O Randolinha guarda só o necessário para funcionar: respostas do formulário, tickets, advertências, pontos e a configuração do servidor.</li>
+      <li>Ninguém vende, aluga ou compartilha seus dados para propaganda.</li>
+      <li>Dados antigos são apagados sozinhos, e tudo de um servidor é apagado quando o bot sai dele.</li>
+    </ul>
+  </div>
+
+  <h3 id="p1">1. Quem cuida dos dados</h3>
+  <p>O Randolinha é mantido por <b>@tio_rafas</b>, que é o responsável pelo tratamento dos dados nos termos da Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018). Cada servidor que usa o bot decide como usá-lo, e a equipe dele também vê parte dessas informações.</p>
+
+  <h3 id="p2">2. Quais dados são coletados</h3>
+  <table class="stack">
+    <thead><tr><th>Quando</th><th>O que fica guardado</th><th>Quem vê</th></tr></thead>
+    <tbody>
+      <tr><td>Formulário de entrada</td><td>Seu ID, nome de usuário e foto do Discord; nome real; nome que você quer usar; idade; por que se interessou pelo servidor; como pretende contribuir; resultado da análise e motivo da recusa, se houver.</td><td>Equipe do servidor</td></tr>
+      <tr><td>Tickets</td><td>Quem abriu, assunto, quem atendeu, datas e, quando o ticket é fechado, a conversa do canal (texto e links dos anexos).</td><td>Equipe do servidor</td></tr>
+      <tr><td>Moderação</td><td>Advertências (motivo, quem deu, quando), ups e rebaixamentos, castigos e banimentos.</td><td>Equipe do servidor</td></tr>
+      <tr><td>Pontos</td><td>Pontos da equipe por ticket atendido, com data e motivo.</td><td>Membros do servidor</td></tr>
+      <tr><td>Configuração</td><td>IDs dos canais e cargos escolhidos e textos personalizados do servidor.</td><td>Administradores</td></tr>
+    </tbody>
+  </table>
+  <p><b>Mensagens.</b> O Randolinha lê o conteúdo das mensagens só para duas coisas:</p>
+  <ul>
+    <li>no canal anti-raid, para expulsar quem escreveu lá e registrar no canal de banidos do servidor o que a pessoa mandou;</li>
+    <li>nos canais com reações automáticas, para ver se a mensagem tem foto, vídeo ou link.</li>
+  </ul>
+  <p>Fora disso, nenhuma mensagem é lida, e o bot não guarda mensagens de outros canais.</p>
+
+  <h3 id="p3">3. Para que os dados são usados</h3>
+  <ul>
+    <li>Permitir que a equipe do servidor analise sua entrada e libere seu acesso.</li>
+    <li>Devolver seu cargo automaticamente se você sair e voltar depois de aprovado.</li>
+    <li>Atender tickets e guardar o histórico do atendimento.</li>
+    <li>Registrar a moderação e proteger o servidor contra ataques (raids).</li>
+    <li>Contar os pontos semanais da equipe.</li>
+  </ul>
+  <p>A base legal é a execução do serviço que você pediu ao usar o bot e o legítimo interesse do servidor em se organizar e se proteger (art. 7º, V e IX, da LGPD).</p>
+
+  <h3 id="p4">4. Por quanto tempo</h3>
+  <table class="stack">
+    <thead><tr><th>Dado</th><th>Apagado automaticamente</th></tr></thead>
+    <tbody>
+      <tr><td>Conversa de ticket fechado</td><td>após 30 dias</td></tr>
+      <tr><td>Registro do ticket</td><td>após 180 dias</td></tr>
+      <tr><td>Formulário recusado</td><td>após 90 dias</td></tr>
+      <tr><td>Pontos</td><td>após 26 semanas</td></tr>
+      <tr><td>Formulário aprovado e advertências</td><td>enquanto o bot estiver no servidor</td></tr>
+    </tbody>
+  </table>
+  <p>Quando o Randolinha é removido de um servidor, todos os dados daquele servidor são apagados. A exceção é o servidor de origem, Proibido Randolas, onde o bot é mantido pelo próprio criador.</p>
+
+  <h3 id="p5">5. Onde os dados ficam e com quem são compartilhados</h3>
+  <p>Os dados ficam num computador próprio do criador do Randolinha, no Brasil, protegidos por senha e acessíveis só a ele. Não são vendidos, alugados nem usados para propaganda, e não são enviados a outras empresas.</p>
+  <p>O Randolinha funciona dentro do Discord, então tudo o que acontece no bot também passa pelo Discord, que segue a <a href="https://discord.com/privacy">política de privacidade dele</a>. Os dados podem ser entregues a autoridades quando a lei exigir.</p>
+
+  <h3 id="p6">6. Mensagens privadas</h3>
+  <p>O bot pode te mandar mensagem privada para avisar o resultado do formulário, uma advertência, castigo, banimento, expulsão pelo anti-raid ou o fechamento do seu ticket. Se suas mensagens privadas estiverem fechadas, o aviso não chega e isso fica anotado para a equipe.</p>
+
+  <h3 id="p7">7. Seus direitos</h3>
+  <p>Pela LGPD você pode pedir para ver, corrigir ou apagar seus dados, saber com quem eles foram compartilhados e retirar seu consentimento. Para isso:</p>
+  <ul>
+    <li>fale com a equipe do servidor onde você usou o bot; ou</li>
+    <li>chame <b>@tio_rafas</b> no Discord ou no servidor Proibido Randolas.</li>
+  </ul>
+  <p>O pedido é respondido em até 15 dias. Advertências e banimentos podem ser mantidos enquanto forem necessários para a segurança do servidor.</p>
+
+  <h3 id="p8">8. Menores de idade</h3>
+  <p>O formulário de cada servidor tem uma idade mínima (o padrão é 16 anos). Quem não atinge a idade tem o formulário recusado automaticamente, e esse registro é apagado após 90 dias.</p>
+
+  <h3 id="p9">9. Segurança</h3>
+  <p>O acesso aos dados é restrito: cada servidor só vê os próprios dados, o painel de administração fica protegido por senha, e as respostas do formulário aparecem apenas no canal privado da equipe. Nenhum sistema é 100% seguro; se acontecer um incidente que afete seus dados, os servidores afetados serão avisados.</p>
+
+  <h3 id="p10">10. Mudanças e contato</h3>
+  <p>Esta Política pode mudar, e a data no topo mostra a última versão. Dúvidas ou pedidos: <b>@tio_rafas</b> no Discord.</p>
+</article>
+</main>
+<footer>Randolinha ⚡ • criado por @tio_rafas • <a href="#termos">Termos de Uso</a> • <a href="#privacidade">Política de Privacidade</a></footer>
+
+<script>
+{
+  const docs = [...document.querySelectorAll('.doc')];
+  const toc = document.getElementById('toc');
+  const show = () => {
+    const h = location.hash.slice(1);
+    const tab = docs.some((d) => d.dataset.tab === h) ? h : 'termos';
+    for (const d of docs) d.hidden = d.dataset.tab !== tab;
+    for (const a of document.querySelectorAll('.tabs a')) a.setAttribute('aria-selected', String(a.id === 'tab-' + tab));
+    const doc = document.getElementById('doc-' + tab);
+    toc.innerHTML = '<b>Nesta página</b>' + [...doc.querySelectorAll('h3')].map((h3) => '<a href="#' + tab + '" data-go="' + h3.id + '">' + h3.textContent.replace(/[&<>"']/g, '') + '</a>').join('');
+  };
+  toc.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-go]');
+    if (!a) return;
+    e.preventDefault();
+    document.getElementById(a.dataset.go)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
+  show();
+}
+</script>
+</body>
+</html>
