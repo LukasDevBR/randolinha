@@ -150,6 +150,20 @@ const commands = [
     .addStringOption((o) => o.setName('motivo').setDescription('Motivo do ajuste').setRequired(true).setMaxLength(200)),
 ].map((c) => c.setContexts?.(0) ?? c); // 0 = só em servidores (nada de DM)
 
+// Comandos do criador do bot: registrados só no servidor de origem e conferidos pelo dono do aplicativo.
+const ownerCommands = [
+  new SlashCommandBuilder().setName('servidores').setDescription('Lista os servidores em que o Randolinha está (só o criador do bot)')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+].map((c) => c.setContexts?.(0) ?? c);
+
+/** O usuário é o dono do aplicativo do bot (ou membro do time dele)? */
+async function isBotOwner(userId) {
+  const app = await client.application.fetch().catch(() => null);
+  const owner = app?.owner;
+  if (!owner) return false;
+  return owner.members ? owner.members.has(userId) : owner.id === userId;
+}
+
 // ===== Utilidades =====
 function isStaff(member) {
   if (!member) return false;
@@ -181,7 +195,7 @@ client.once(Events.ClientReady, async (c) => {
   // Comandos globais (valem em todos os servidores). Remove os antigos que eram só do servidor de origem.
   await c.application.commands.set(commands.map((cmd) => cmd.toJSON()));
   const home = process.env.GUILD_ID && c.guilds.cache.get(process.env.GUILD_ID);
-  if (home) await home.commands.set([]).catch(() => {});
+  if (home) await home.commands.set(ownerCommands.map((cmd) => cmd.toJSON())).catch((e) => console.warn('[bot] comandos do criador:', e.message));
   console.log('[bot] Comandos registrados.');
 
   for (const guild of c.guilds.cache.values()) await syncApprovedRoles(guild).catch(() => {});
@@ -330,6 +344,24 @@ async function onCommand(interaction) {
   switch (name) {
     case 'ajuda':
       return interaction.reply({ embeds: [helpEmbed()], flags: MessageFlags.Ephemeral });
+
+    case 'servidores': {
+      if (!(await isBotOwner(interaction.user.id))) return interaction.reply(ephemeral('🔒 Só o criador do Randolinha pode usar este comando.'));
+      const list = [...client.guilds.cache.values()].sort((a, b) => b.memberCount - a.memberCount);
+      const total = list.reduce((n, g) => n + g.memberCount, 0);
+      const lines = [];
+      let size = 0;
+      for (const [i, g] of list.entries()) {
+        const joined = g.joinedTimestamp ? ` • entrou <t:${Math.floor(g.joinedTimestamp / 1000)}:R>` : '';
+        const line = `**${i + 1}. ${g.name}**\n👥 ${g.memberCount} membros • 👑 <@${g.ownerId}>${joined}`;
+        if (size + line.length > 3800) { lines.push(`…e mais ${list.length - i} servidor(es).`); break; }
+        lines.push(line);
+        size += line.length + 2;
+      }
+      const embed = new EmbedBuilder().setColor(0x22d3ee).setTitle(`⚡ ${BOT_NAME} está em ${list.length} servidor(es)`)
+        .setDescription(lines.join('\n\n') || 'Nenhum servidor.').setFooter({ text: `${total} membros no total` });
+      return interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+    }
 
     case 'sobre': {
       const embed = new EmbedBuilder()
