@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala ou atualiza a Randolinha num Debian/Ubuntu (container LXC ou VM do Proxmox).
+# Instala ou atualiza o Randolinha num Debian/Ubuntu (container LXC ou VM do Proxmox).
 # Uso (como root, dentro da pasta extraída):  bash deploy/instalar.sh
 set -euo pipefail
 
@@ -47,7 +47,7 @@ systemctl --no-pager --lines=8 status randolinha || true
 
 IP="$(hostname -I | awk '{print $1}')"
 echo
-echo "Pronto! A Randolinha está rodando."
+echo "Pronto! O Randolinha está rodando. ⚡"
 echo "Painel web (na sua rede): http://$IP:8080"
 echo "Ver o log:     journalctl -u randolinha -f"
 echo "Reiniciar:     systemctl restart randolinha"
