@@ -196,7 +196,7 @@ async function runSetup(guild, { clean = false } = {}) {
         return found.id;
       }
     }
-    const created = await guild.channels.create({ name, type, parent: parent || undefined, permissionOverwrites: [...overwrites, botOw], reason: 'Setup do Randolinha', ...extra });
+    const created = await guild.channels.create({ name, type, parent: parent || undefined, permissionOverwrites: overwrites.some((o) => o.id === me.id) ? overwrites : [...overwrites, botOw], reason: 'Setup do Randolinha', ...extra });
     channels.set(created.id, created);
     log.push(`➕ ${type === CAT ? 'categoria ' : type === V ? 'voz 🔊 ' : 'canal #'}${name}`);
     return created.id;
@@ -248,13 +248,17 @@ async function runSetup(guild, { clean = false } = {}) {
   for (const [name, userLimit] of [['🗣️ Resenha', 10], ['💞 Casal 1', 2], ['💞 Casal 2', 2], ['💞 Casal 3', 2], ['🎮 Jogando 1', 5], ['🎮 Jogando 2', 5], ['🎮 Jogando 3', 5]]) {
     await channel(name, V, membersVoice, voiceCat, { userLimit });
   }
+  // Call só do bot: todo mundo vê o Randolinha "trabalhando", mas ninguém entra.
+  const lookOnly = (id) => ow(id, [P.ViewChannel], [P.Connect]);
+  const botVoice = await channel('⚡ Trabalhando', V, [hidden, lookOnly(memberRole), lookOnly(staffRole), ow(me.id, [...new Set([...botOw.allow, ...VOICE])])], voiceCat,
+    { configuredId: old.botVoiceChannelId, userLimit: 1 });
 
   // 8. Anti-raid: canal aberto a todos de propósito (é uma armadilha).
   const raidCat = await channel('🚨 Anti-raid', CAT, [], null, { aliases: ['ant-raid'], configuredId: parentOf(old.raidTrapChannelId) });
   const raidTrap = await channel('não-escreva-aqui', T, [], raidCat, { configuredId: old.raidTrapChannelId, topic: '🚨 NÃO ESCREVA AQUI: quem mandar mensagem neste canal é expulso automaticamente.' });
 
   const ours = [...new Set([recep, atend, equipeCat, chatCat, mediaCat, modCat, voiceCat, raidCat])];
-  const keep = new Set([welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
+  const keep = new Set([botVoice, welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
 
   // Modo limpar: apaga tudo o que existia antes (primeiro os canais, depois as categorias).
   // Canais exigidos pelo Discord (regras / avisos da comunidade) não podem ser apagados e ficam.
@@ -298,6 +302,7 @@ async function runSetup(guild, { clean = false } = {}) {
     raidTrapChannelId: raidTrap,
     generalChannelId: general,
     commandsChannelId: commands,
+    botVoiceChannelId: botVoice,
     autoReact,
   });
   const cfg = getConfig(guild.id);

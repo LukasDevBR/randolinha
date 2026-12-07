@@ -25,10 +25,11 @@ const moderation = require('./moderation');
 const points = require('./points');
 const antiraid = require('./antiraid');
 const autoreact = require('./autoreact');
+const voicekeeper = require('./voicekeeper');
 const { runSetup, REQUIRED_PERMISSIONS } = require('./setup');
 
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildModeration, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
+  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildModeration, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
   partials: [Partials.GuildMember, Partials.User],
   // Segurança: por padrão o bot só menciona usuários. Nada de @everyone/@here/cargos vindos de texto digitado
   // por membros (ex.: nome do formulário). Onde precisa pingar a Equipe, a mensagem libera o cargo explicitamente.
@@ -187,6 +188,7 @@ client.once(Events.ClientReady, async (c) => {
   db.prune();
   setInterval(() => db.prune(), 24 * 60 * 60 * 1000).unref();
   points.startWeeklyReset(c);
+  voicekeeper.start(c);
 });
 
 client.on(Events.GuildCreate, async (guild) => {
@@ -374,7 +376,7 @@ async function onCommand(interaction) {
       }
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const res = await runSetup(guild).catch((e) => ({ ok: false, message: `❌ Erro no setup: ${e.message}` }));
-      if (res.ok) await syncApprovedRoles(guild).catch(() => {});
+      if (res.ok) { await syncApprovedRoles(guild).catch(() => {}); voicekeeper.keep(guild); }
       return interaction.editReply({ content: res.message.slice(0, 2000), allowedMentions: { parse: [] } });
     }
 
@@ -655,7 +657,7 @@ async function onButton(interaction) {
     if (wait) return interaction.reply(ephemeral(`⏳ O setup acabou de rodar. Espere ${wait}s.`));
     await interaction.update({ content: '🛠️ Montando tudo do zero e apagando os canais antigos... (pode levar 1 minuto)', embeds: [], components: [] });
     const res = await runSetup(guild, { clean: true }).catch((e) => ({ ok: false, message: `❌ Erro no setup: ${e.message}` }));
-    if (res.ok) await syncApprovedRoles(guild).catch(() => {});
+    if (res.ok) { await syncApprovedRoles(guild).catch(() => {}); voicekeeper.keep(guild); }
     const text = res.message.slice(0, 2000);
     // O canal onde o comando foi usado pode ter sido apagado: o resultado vai para o canal de comandos e por DM.
     await interaction.editReply({ content: text, allowedMentions: { parse: [] } }).catch(() => {});
