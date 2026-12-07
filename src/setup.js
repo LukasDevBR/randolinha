@@ -1,6 +1,6 @@
 // /setup: monta o servidor completo do Randolinha (sem duplicar o que já existe) e salva a configuração.
 // Ordem das categorias: Recepção, Atendimento, Equipe, Chat Geral, Mídia, Moderação, Canais de Voz, Anti-raid.
-const { ChannelType, EmbedBuilder, PermissionFlagsBits: P } = require('discord.js');
+const { ChannelType, EmbedBuilder, PermissionsBitField, PermissionFlagsBits: P } = require('discord.js');
 const { getConfig, setConfig, OWNER_TAG } = require('./config');
 const { formPanelMessage } = require('./forms');
 const { ticketPanelMessage } = require('./tickets');
@@ -84,66 +84,130 @@ const RULES_MEDIA = '• Nada de conteúdo +18, gore ou ofensivo\n• Sem divulg
 
 // ===== Setup =====
 
-async function runSetup(guild) {
+/** Cargos que o Randolinha procura antes de criar (nomes comparados sem acento, emoji ou maiúscula). */
+const ROLE_NAMES = {
+  member: ['Membro', 'Membros', 'Member', 'Members', 'Verificado', 'Verificados', 'Verified'],
+  staff: ['Equipe', 'Staff', 'Moderador', 'Moderadores', 'Moderação', 'Mod', 'Mods'],
+  warn1: ['1.adv', '1 adv', 'adv1', 'adv 1', 'Advertência 1', 'Warn 1'],
+  warn2: ['2.adv', '2 adv', 'adv2', 'adv 2', 'Advertência 2', 'Warn 2'],
+};
+
+/**
+ * Monta o servidor.
+ * - Modo normal: reaproveita o que já existe (sem duplicar) e só ACRESCENTA as permissões que faltam.
+ * - Modo limpar (clean: true): cria toda a estrutura nova e depois APAGA todos os canais que existiam antes.
+ */
+async function runSetup(guild, { clean = false } = {}) {
   const missing = missingPermissions(guild);
   if (missing.length) return { ok: false, message: `Me falta permissão para fazer o setup: **${missing.join(', ')}**. Dê essas permissões ao meu cargo e tente de novo.` };
 
   const log = [];
+  const warns = [];
   const me = guild.members.me;
   const old = getConfig(guild.id);
   await guild.roles.fetch();
   const channels = await guild.channels.fetch();
+  const before = new Set([...channels.keys()]); // canais que existiam antes (apagados no modo limpar)
 
-  const role = async (name, opts = {}, configuredId) => {
-    if (configuredId && guild.roles.cache.has(configuredId)) return configuredId;
-    const found = guild.roles.cache.find((r) => r.name === name && !r.managed);
-    if (found) return found.id;
-    const created = await guild.roles.create({ name, reason: 'Setup do Randolinha', ...opts });
-    log.push(`➕ cargo @${name}`);
+  // ===== Cargos =====
+  const { isPrivilegedRole } = require('./moderation');
+  const assignable = (r) => r && !r.managed && r.id !== guild.id && me.roles.highest.comparePositionTo(r) > 0;
+
+  /**
+   * Cargo que o Randolinha DÁ sozinho (Membro, 1.adv, 2.adv): precisa estar abaixo do bot e não pode ter poderes.
+   * "Mencionar @everyone" é tirado automaticamente (o Discord coloca essa permissão em cargos novos em alguns
+   * servidores). Se o cargo tiver poderes de verdade (banir, gerenciar...), ele é ignorado e um novo é criado.
+   */
+  const grantedRole = async (key, opts, configuredId) => {
+    const names = ROLE_NAMES[key].map(norm);
+    const candidates = [guild.roles.cache.get(configuredId), ...guild.roles.cache.filter((r) => names.includes(norm(r.name))).values()];
+    for (const r of candidates) {
+      if (!assignable(r)) continue;
+      if (r.permissions.has(P.MentionEveryone)) {
+        const fixed = await r.setPermissions(new PermissionsBitField(r.permissions).remove(P.MentionEveryone), 'Setup do Randolinha: cargo dado automaticamente não pode marcar @everyone').catch(() => null);
+        if (fixed) log.push(`🔧 tirei "Mencionar @everyone" do cargo @${r.name}`);
+      }
+      if (isPrivilegedRole(guild.roles.cache.get(r.id))) { warns.push(`⚠️ O cargo @${r.name} tem poderes de moderação, então não uso ele: criei outro.`); continue; }
+      return r.id;
+    }
+    const created = await guild.roles.create({ name: ROLE_NAMES[key][0], permissions: [], reason: 'Setup do Randolinha', ...opts });
+    log.push(`➕ cargo @${created.name}`);
     return created.id;
   };
-  const memberRole = await role('Membro', {}, old.memberRoleId);
-  const staffRole = await role('Equipe', { hoist: true }, old.staffRoleId);
-  const warn1 = await role('1.adv', { color: 0xf0b232 }, old.warn1RoleId);
-  const warn2 = await role('2.adv', { color: 0xe67e22 }, old.warn2RoleId);
+  /** Cargo da equipe: o bot não dá esse cargo, então pode ter poderes e estar acima dele. */
+  const staffRoleOf = async () => {
+    const names = ROLE_NAMES.staff.map(norm);
+    const found = guild.roles.cache.get(old.staffRoleId) || guild.roles.cache.find((r) => !r.managed && r.id !== guild.id && names.includes(norm(r.name)));
+    if (found) return found.id;
+    const created = await guild.roles.create({ name: 'Equipe', permissions: [], hoist: true, reason: 'Setup do Randolinha' });
+    log.push('➕ cargo @Equipe');
+    return created.id;
+  };
+  const memberRole = await grantedRole('member', {}, old.memberRoleId);
+  const staffRole = await staffRoleOf();
+  const warn1 = await grantedRole('warn1', { color: 0xf0b232 }, old.warn1RoleId);
+  const warn2 = await grantedRole('warn2', { color: 0xe67e22 }, old.warn2RoleId);
   // "Dono" = cargo mais alto da escada de níveis (se configurado); também vê o canal de comandos.
   const bossRole = old.rankRoleIds.filter((id) => guild.roles.cache.has(id)).at(-1);
 
+  // ===== Permissões =====
   const READ = [P.ViewChannel, P.ReadMessageHistory];
   const NO_TALK = [P.SendMessages, P.SendMessagesInThreads, P.CreatePublicThreads, P.CreatePrivateThreads];
   const TALK = [P.ViewChannel, P.SendMessages, P.ReadMessageHistory, P.EmbedLinks, P.AttachFiles];
+  // Voz: entrar e falar. Só coloca no canal se o próprio bot tiver essas permissões (o Discord exige).
+  const VOICE = [P.ViewChannel, P.Connect, P.Speak, P.Stream, P.UseVAD].filter((p) => me.permissions.has(p));
   const botOw = { id: me.id, allow: [...TALK, P.ManageChannels, P.ManageMessages, P.ManageRoles, P.AddReactions] };
   const ow = (id, allow = [], deny = []) => ({ id, allow, deny });
   const everyone = guild.roles.everyone.id;
-
-  /**
-   * Acha ou cria um canal. Reaproveita primeiro o que já está configurado, depois um canal do mesmo tipo
-   * com o mesmo nome (ignorando emojis, acentos e maiúsculas), em qualquer categoria. Assim rodar o
-   * /setup de novo, ou num servidor já montado à mão, não duplica nada.
-   */
-  const channel = async (name, type, overwrites, parent, { aliases = [], configuredId, ...extra } = {}) => {
-    if (configuredId) {
-      const c = channels.get(configuredId);
-      if (c && c.type === type) return c.id;
-    }
-    const names = [name, ...aliases].map(norm);
-    const found = channels.find((c) => c && c.type === type && names.includes(norm(c.name)));
-    if (found) return found.id;
-    const created = await guild.channels.create({ name, type, parent: parent || undefined, permissionOverwrites: [...overwrites, botOw], reason: 'Setup do Randolinha', ...extra });
-    channels.set(created.id, created);
-    log.push(`➕ ${type === ChannelType.GuildCategory ? 'categoria ' : type === ChannelType.GuildVoice ? 'voz 🔊 ' : 'canal #'}${name}`);
-    return created.id;
-  };
-  const parentOf = (id) => (id && channels.get(id)?.parentId) || undefined;
   const T = ChannelType.GuildText;
   const V = ChannelType.GuildVoice;
   const CAT = ChannelType.GuildCategory;
+
+  /** Num canal reaproveitado, só ACRESCENTA o acesso de Membro/Equipe que faltar (nunca tira nada do dono). */
+  const ensureAccess = async (ch, overwrites) => {
+    for (const o of overwrites) {
+      if (o.id === everyone || !o.allow.length) continue;
+      const cur = ch.permissionOverwrites.cache.get(o.id);
+      const need = new PermissionsBitField(o.allow).remove(cur?.allow || 0n);
+      if (!need.bitfield) continue;
+      const patch = Object.fromEntries(need.toArray().map((f) => [f, true]));
+      await ch.permissionOverwrites.edit(o.id, patch, { reason: 'Setup do Randolinha: acesso de Membro/Equipe' })
+        .then(() => log.push(`🔓 liberei <#${ch.id}> para <@&${o.id}>`))
+        .catch((e) => warns.push(`⚠️ não consegui liberar <#${ch.id}>: ${e.message}`));
+    }
+  };
+
+  /**
+   * Acha ou cria um canal.
+   * - Modo limpar: sempre cria um novo (os antigos são apagados no fim).
+   * - Modo normal: reaproveita o canal configurado ou um com o mesmo nome (ignorando emojis, acentos e
+   *   maiúsculas). Categoria: em qualquer lugar. Canal: só dentro da mesma categoria, para não pegar um
+   *   canal do servidor que está em outro lugar.
+   */
+  const channel = async (name, type, overwrites, parent, { aliases = [], configuredId, ...extra } = {}) => {
+    if (!clean) {
+      let found = configuredId && channels.get(configuredId);
+      if (!found || found.type !== type) {
+        const names = [name, ...aliases].map(norm);
+        found = channels.find((c) => c && c.type === type && names.includes(norm(c.name)) && (type === CAT || c.parentId === (parent || null)));
+      }
+      if (found) {
+        await ensureAccess(found, overwrites);
+        return found.id;
+      }
+    }
+    const created = await guild.channels.create({ name, type, parent: parent || undefined, permissionOverwrites: [...overwrites, botOw], reason: 'Setup do Randolinha', ...extra });
+    channels.set(created.id, created);
+    log.push(`➕ ${type === CAT ? 'categoria ' : type === V ? 'voz 🔊 ' : 'canal #'}${name}`);
+    return created.id;
+  };
+  const parentOf = (id) => (id && channels.get(id)?.parentId) || undefined;
 
   const publicRead = [ow(everyone, READ, NO_TALK)];
   const hidden = ow(everyone, [], [P.ViewChannel]);
   const staffOnly = [hidden, ow(staffRole, TALK)];
   const membersTalk = [hidden, ow(memberRole, TALK), ow(staffRole, TALK)];
-  const membersVoice = [hidden, ow(memberRole, READ), ow(staffRole, READ)];
+  const membersVoice = [hidden, ow(memberRole, VOICE), ow(staffRole, VOICE)];
   const modOw = [hidden, ow(memberRole, READ, NO_TALK), ow(staffRole, TALK)];
 
   // 1. Recepção
@@ -164,7 +228,7 @@ async function runSetup(guild) {
 
   // 4. Chat Geral
   const chatCat = await channel('💬 Chat Geral', CAT, membersTalk, null, { configuredId: parentOf(old.generalChannelId) });
-  const general = await channel('geral', T, membersTalk, chatCat, { aliases: ['chat', 'general'], configuredId: old.generalChannelId });
+  const general = await channel('geral', T, membersTalk, chatCat, { aliases: ['chat', 'chat-geral', 'general'], configuredId: old.generalChannelId });
 
   // 5. Mídia (com reações automáticas)
   const mediaCat = await channel('📸 Mídia', CAT, membersTalk);
@@ -189,14 +253,32 @@ async function runSetup(guild) {
   const raidCat = await channel('🚨 Anti-raid', CAT, [], null, { aliases: ['ant-raid'], configuredId: parentOf(old.raidTrapChannelId) });
   const raidTrap = await channel('não-escreva-aqui', T, [], raidCat, { configuredId: old.raidTrapChannelId, topic: '🚨 NÃO ESCREVA AQUI: quem mandar mensagem neste canal é expulso automaticamente.' });
 
-  // Ordem das categorias (as outras categorias do servidor ficam depois).
   const ours = [...new Set([recep, atend, equipeCat, chatCat, mediaCat, modCat, voiceCat, raidCat])];
+  const keep = new Set([welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
+
+  // Modo limpar: apaga tudo o que existia antes (primeiro os canais, depois as categorias).
+  // Canais exigidos pelo Discord (regras / avisos da comunidade) não podem ser apagados e ficam.
+  if (clean) {
+    const protectedIds = new Set([guild.rulesChannelId, guild.publicUpdatesChannelId, guild.safetyAlertsChannelId].filter(Boolean));
+    const doomed = [...before].map((id) => channels.get(id)).filter((c) => c && !keep.has(c.id) && !protectedIds.has(c.id));
+    doomed.sort((a, b) => (a.type === CAT) - (b.type === CAT));
+    let deleted = 0;
+    for (const c of doomed) {
+      const ok = await c.delete('Setup do Randolinha (modo limpar)').then(() => true).catch(() => false);
+      if (ok) { deleted++; channels.delete(c.id); } else warns.push(`⚠️ não consegui apagar ${c.type === CAT ? 'a categoria' : 'o canal'} "${c.name}"`);
+    }
+    log.push(`🗑️ ${deleted} canal(is) antigo(s) apagado(s)`);
+    if (protectedIds.size) warns.push('ℹ️ Os canais de regras/avisos da Comunidade não podem ser apagados pelo Discord e foram mantidos.');
+  }
+
+  // Ordem das categorias (as outras categorias do servidor ficam depois).
   const others = [...channels.values()].filter((c) => c && c.type === CAT && !ours.includes(c.id)).sort((a, b) => a.rawPosition - b.rawPosition).map((c) => c.id);
   await guild.channels.setPositions([...ours, ...others].map((id, position) => ({ channel: id, position })))
-    .catch((e) => log.push(`⚠️ não consegui ordenar as categorias: ${e.message}`));
+    .catch((e) => warns.push(`⚠️ não consegui ordenar as categorias: ${e.message}`));
 
-  const autoReact = { ...old.autoReact };
+  const autoReact = clean ? {} : { ...old.autoReact };
   for (const [id, list] of [[media, ['🔥', '😍']], [memes, ['😂', '💀']], [clips, ['🔥', '🐐']]]) if (!autoReact[id]) autoReact[id] = list;
+  for (const id of Object.keys(autoReact)) if (!channels.has(id)) delete autoReact[id]; // canais que não existem mais
 
   setConfig(guild.id, {
     welcomeChannelId: welcome,
@@ -237,23 +319,24 @@ async function runSetup(guild) {
     if (!ch?.isTextBased()) continue;
     const recent = await ch.messages.fetch({ limit: 10 }).catch(() => null);
     if (recent?.some((m) => m.author.id === me.id)) continue;
-    const msg = await ch.send(build(guild)).catch((e) => { log.push(`⚠️ não consegui publicar em <#${id}>: ${e.message}`); return null; });
+    const msg = await ch.send(build(guild)).catch((e) => { warns.push(`⚠️ não consegui publicar em <#${id}>: ${e.message}`); return null; });
     if (!msg) continue;
     if (pin) await msg.pin().catch(() => {});
     log.push(`📌 ${label} publicado`);
   }
 
   const tips = [];
-  if (me.roles.highest.comparePositionTo(guild.roles.cache.get(memberRole)) <= 0) {
-    tips.push('⚠️ Suba o cargo do **Randolinha** para cima de **Membro** e **Equipe** em Configurações do servidor > Cargos, senão não consigo dar cargos.');
+  if (guild.roles.everyone.permissions.has(P.MentionEveryone)) {
+    tips.push('⚠️ Qualquer pessoa do servidor pode marcar **@everyone** (permissão do @everyone). Recomendo tirar em Configurações do servidor > Cargos > @everyone.');
   }
   if (!cfg.rankRoleIds.length) tips.push('ℹ️ Para usar **/upar**, **/rebaixar** e os **tickets com pontos**, defina os níveis de cargo com `/configurar niveis`.');
   tips.push(`ℹ️ Use os comandos em <#${commands}>: só a equipe e o dono veem esse canal.`);
-  tips.push('ℹ️ Chat, mídia e voz são só para quem tem **Membro**: quem entra precisa ser aprovado no formulário.');
+  tips.push('ℹ️ Quem for aprovado no formulário ganha **Membro** e passa a ver chat, mídia e voz.');
 
   return {
     ok: true,
-    message: `✅ **Setup concluído!**\n${log.length ? log.join('\n') : 'Tudo já existia; só atualizei a configuração.'}\n\n${tips.join('\n')}`,
+    commandsChannelId: commands,
+    message: `✅ **Setup concluído!**\n${log.length ? log.join('\n') : 'Tudo já existia; só atualizei a configuração.'}${warns.length ? `\n\n${warns.join('\n')}` : ''}\n\n${tips.join('\n')}`,
   };
 }
 

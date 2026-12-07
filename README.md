@@ -83,7 +83,7 @@
 
 | Comando | Quem usa | O que faz |
 |---|---|---|
-| `/setup` | Gerenciar servidor | Monta o servidor completo, sem duplicar |
+| `/setup` | Gerenciar servidor | Monta o servidor completo, sem duplicar. Com `apagar-canais-antigos:True` (só o dono) apaga os canais antigos e monta do zero |
 | `/configurar` | Gerenciar servidor | `ver`, `canais`, `cargos`, `niveis`, `regras`, `reacoes`, `texto` |
 | `/painel-formulario` · `/painel-tickets` | Gerenciar servidor | Publica os painéis no canal atual |
 | `/upar` · `/rebaixar` | Equipe | Sobe ou desce um nível na escada de cargos |

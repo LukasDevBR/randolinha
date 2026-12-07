@@ -65,7 +65,9 @@ const textChannel = (o, name, desc) =>
 const commands = [
   new SlashCommandBuilder().setName('ajuda').setDescription('Lista os comandos do Randolinha'),
   new SlashCommandBuilder().setName('sobre').setDescription('Quem é o Randolinha, o que ele faz e quem o criou'),
-  new SlashCommandBuilder().setName('setup').setDescription('Cria automaticamente os canais e cargos do Randolinha neste servidor').setDefaultMemberPermissions(MANAGE),
+  new SlashCommandBuilder()
+    .setName('setup').setDescription('Cria automaticamente os canais e cargos do Randolinha neste servidor').setDefaultMemberPermissions(MANAGE)
+    .addBooleanOption((o) => o.setName('apagar-canais-antigos').setDescription('APAGA todos os canais que já existem e monta tudo do zero (só o dono do servidor)')),
   new SlashCommandBuilder()
     .setName('configurar')
     .setDescription('Configura o Randolinha neste servidor')
@@ -351,8 +353,28 @@ async function onCommand(interaction) {
       if (!canManage(interaction)) return interaction.reply(ephemeral('🚫 Só quem pode gerenciar o servidor.'));
       const wait = onCooldown(`${guild.id}:setup`, 60000);
       if (wait) return interaction.reply(ephemeral(`⏳ O setup acabou de rodar. Espere ${wait}s.`));
+      if (interaction.options.getBoolean('apagar-canais-antigos')) {
+        cooldowns.delete(`${guild.id}:setup`); // só conta quando confirmar
+        if (interaction.user.id !== guild.ownerId) return interaction.reply(ephemeral('🚫 Só o **dono do servidor** pode apagar os canais antigos.'));
+        const n = guild.channels.cache.size;
+        const row = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setCustomId(`setup:limpar:${Date.now()}`).setLabel('Sim, apagar tudo e montar do zero').setEmoji('🗑️').setStyle(ButtonStyle.Danger),
+          new ButtonBuilder().setCustomId('setup:cancelar').setLabel('Cancelar').setStyle(ButtonStyle.Secondary),
+        );
+        return interaction.reply({
+          flags: MessageFlags.Ephemeral,
+          components: [row],
+          embeds: [new EmbedBuilder().setColor(0xf23f43).setTitle('⚠️ Apagar todos os canais?')
+            .setDescription([
+              `Vou criar toda a estrutura do Randolinha do zero e depois **APAGAR os ${n} canais e categorias que existem hoje**, com todas as mensagens deles.`,
+              '**Isso não pode ser desfeito.** Cargos e membros não são apagados.',
+              'O botão vale por 2 minutos.',
+            ].join(String.fromCharCode(10, 10)))],
+        });
+      }
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
       const res = await runSetup(guild).catch((e) => ({ ok: false, message: `❌ Erro no setup: ${e.message}` }));
+      if (res.ok) await syncApprovedRoles(guild).catch(() => {});
       return interaction.editReply({ content: res.message.slice(0, 2000), allowedMentions: { parse: [] } });
     }
 
@@ -420,7 +442,7 @@ function helpEmbed() {
     .setColor(0x5865f2)
     .setTitle(`📖 Comandos da ${BOT_NAME}`)
     .addFields(
-      { name: '⚙️ Configuração (gerenciar servidor)', value: '`/setup` cria tudo sozinho\n`/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
+      { name: '⚙️ Configuração (gerenciar servidor)', value: '`/setup` cria tudo sozinho (`apagar-canais-antigos:` monta do zero)\n`/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
       { name: '📋 Formulário', value: 'Botão no canal de entrada → a equipe aprova ou recusa no canal de análise.' },
       { name: '🎫 Tickets', value: 'Menu no canal de tickets • botão **Reivindicar** (+pontos) • `/fechar-ticket`' },
       { name: '🛡️ Moderação (equipe)', value: '`/upar` • `/rebaixar` • `/adv` (3ª = ban) • `/tirar-adv` • `/advertencias` • `/castigo` • `/limpar`' },
@@ -622,6 +644,28 @@ async function timeout(executor, target, minutes, reason) {
 
 async function onButton(interaction) {
   const [scope, action, id] = interaction.customId.split(':');
+
+  if (scope === 'setup') {
+    const guild = interaction.guild;
+    if (action === 'cancelar') return interaction.update({ content: '❎ Cancelado. Nenhum canal foi apagado.', embeds: [], components: [] });
+    if (action !== 'limpar') return;
+    if (interaction.user.id !== guild.ownerId) return interaction.reply(ephemeral('🚫 Só o dono do servidor pode confirmar.'));
+    if (Date.now() - Number(id) > 2 * 60 * 1000) return interaction.update({ content: '⌛ Esse botão expirou. Use o /setup de novo.', embeds: [], components: [] });
+    const wait = onCooldown(`${guild.id}:setup`, 60000);
+    if (wait) return interaction.reply(ephemeral(`⏳ O setup acabou de rodar. Espere ${wait}s.`));
+    await interaction.update({ content: '🛠️ Montando tudo do zero e apagando os canais antigos... (pode levar 1 minuto)', embeds: [], components: [] });
+    const res = await runSetup(guild, { clean: true }).catch((e) => ({ ok: false, message: `❌ Erro no setup: ${e.message}` }));
+    if (res.ok) await syncApprovedRoles(guild).catch(() => {});
+    const text = res.message.slice(0, 2000);
+    // O canal onde o comando foi usado pode ter sido apagado: o resultado vai para o canal de comandos e por DM.
+    await interaction.editReply({ content: text, allowedMentions: { parse: [] } }).catch(() => {});
+    if (res.commandsChannelId) {
+      const ch = await guild.channels.fetch(res.commandsChannelId).catch(() => null);
+      await ch?.send({ content: text, allowedMentions: { parse: [] } }).catch(() => {});
+    }
+    await interaction.user.send({ content: `Resultado do /setup no **${guild.name}**:${String.fromCharCode(10)}${text}`.slice(0, 2000), allowedMentions: { parse: [] } }).catch(() => {});
+    return;
+  }
 
   if (scope === 'form' && action === 'open') {
     return interaction.showModal(forms.buildFormModal(interaction.guild.name));
