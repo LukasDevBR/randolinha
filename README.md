@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099914407126&scope=bot+applications.commands">
+  <a href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099915455702&scope=bot+applications.commands">
     <img src="https://img.shields.io/badge/Adicionar%20ao%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Adicionar ao Discord">
   </a>
   &nbsp;
@@ -33,7 +33,7 @@
 
 ## 🚀 Comece em 30 segundos
 
-1. **[Clique aqui para adicionar o Randolinha](https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099914407126&scope=bot+applications.commands)** ao seu servidor.
+1. **[Clique aqui para adicionar o Randolinha](https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099915455702&scope=bot+applications.commands)** ao seu servidor.
 2. Digite **`/setup`**.
 3. Pronto. O Randolinha monta o servidor inteiro sozinho: categorias, canais, cargos, painéis e textos. Se você já tiver canais, ele reaproveita e não duplica nada.
 
@@ -75,6 +75,7 @@
 ### 📸 Mídia e voz prontas
 - Canais **#mídia**, **#memes** e **#clipes** com **reações automáticas** 🔥😂.
 - Canais de voz **Resenha** (10), **Casal** (2) e **Jogando** (5).
+- Call **⚡ Trabalhando**: o Randolinha fica nela 24/7 (mudo e surdo, não ouve ninguém).
 - Um **#comandos-staff** que só a equipe e o dono veem.
 
 ---
@@ -156,5 +157,5 @@ src/
 
 <p align="center">
   Feito com ⚡ por <b>@tio_rafas</b> · Nascido no servidor <b>Proibido Randolas</b><br>
-  <a href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099914407126&scope=bot+applications.commands">Adicione o Randolinha ao seu servidor</a>
+  <a href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099915455702&scope=bot+applications.commands">Adicione o Randolinha ao seu servidor</a>
 </p>
