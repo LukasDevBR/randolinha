@@ -39,7 +39,8 @@ async function levelUp(member, level, channel) {
     await member.roles.remove(lower, 'Nível por XP').catch(() => {});
     gotRole = await member.roles.add(role, `Chegou ao nível ${level}`).then(() => true).catch(() => false);
   }
-  const target = channel || member.guild.channels.cache.get(cfg.generalChannelId);
+  // Canal de níveis do /setup; servidores sem ele continuam com o aviso onde a pessoa estava (ou no #geral).
+  const target = member.guild.channels.cache.get(cfg.levelUpChannelId) || channel || member.guild.channels.cache.get(cfg.generalChannelId);
   if (!target?.permissionsFor(member.guild.members.me)?.has(['ViewChannel', 'SendMessages'])) return;
   await target.send({
     content: `🎉 ${member} subiu para o **nível ${level}**!${gotRole ? ` Ganhou o cargo **${role.name}** ⚡` : ''}`,

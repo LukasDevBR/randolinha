@@ -245,6 +245,8 @@ async function runSetup(guild, { clean = false } = {}) {
   // Novidades do bot: membros e equipe só leem; escrevem só o bot e o dono (o dono do servidor ignora permissões).
   const readOnly = [hidden, ow(memberRole, READ, NO_TALK), ow(staffRole, READ, NO_TALK)];
   const updates = await channel('novidades📢', T, readOnly, chatCat, { configuredId: old.updatesChannelId, topic: '📢 Novidades e atualizações do Randolinha ⚡' });
+  // Avisos de "subiu de nível" vão só para cá, para não encher o #geral.
+  const levelUps = await channel('subiu-de-nível🆙', T, readOnly, chatCat, { configuredId: old.levelUpChannelId, topic: '🆙 Quem sobe de nível aparece aqui. Veja o seu com /perfil!' });
 
   // 5. Mídia (com reações automáticas)
   const mediaCat = await channel('📸 Mídia', CAT, membersTalk);
@@ -276,7 +278,7 @@ async function runSetup(guild, { clean = false } = {}) {
   const raidTrap = await channel('não-escreva-aqui', T, [], raidCat, { configuredId: old.raidTrapChannelId, topic: '🚨 NÃO ESCREVA AQUI: quem mandar mensagem neste canal é expulso automaticamente.' });
 
   const ours = [...new Set([raidCat, recep, atend, equipeCat, chatCat, mediaCat, modCat, voiceCat])];
-  const keep = new Set([updates, botCmds, createCall, botVoice, welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
+  const keep = new Set([levelUps, updates, botCmds, createCall, botVoice, welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
 
   // Modo atualizar: tira as calls antigas do setup (Resenha, Casal, Jogando).
   if (!clean) {
@@ -331,6 +333,7 @@ async function runSetup(guild, { clean = false } = {}) {
     commandsChannelId: commands,
     memberCommandsChannelId: botCmds,
     updatesChannelId: updates,
+    levelUpChannelId: levelUps,
     botVoiceChannelId: botVoice,
     createCallChannelId: createCall,
     levelRoleIds,
@@ -363,6 +366,13 @@ async function runSetup(guild, { clean = false } = {}) {
       '• Ativa as notificações do canal pra não perder nada 🔔',
       `• Dúvidas sobre as novidades? Manda no <#${general}>`,
     ].join('\n')), 'guia do canal de novidades', true],
+    [levelUps, simpleEmbed(0x57f287, '🆙 Subiu de nível', [
+      'Toda vez que alguém sobe de nível eu aviso aqui! ⚡',
+      '',
+      '🏆 Conversar e ficar em call com a galera dá **XP**',
+      '⭐ Nos níveis **5, 10, 20, 30 e 50** você ganha um cargo',
+      `📊 Veja o seu nível com \`/perfil\` lá no <#${botCmds}>`,
+    ].join('\n')), 'guia do canal de níveis', true],
     [media, simpleEmbed(0xa855f7, '📸 Canal de mídia', `Aqui é o lugar das **fotos, vídeos, memes, prints e clipes**! ⚡\n\n${RULES_MEDIA}\n• Bate-papo vai lá no <#${general}>`), 'regras do #mídia', true],
     [memes, simpleEmbed(0xf0b232, '😂 Canal de memes', `Solta os **memes, figurinhas e zoeiras** aqui! ⚡\n\n• Zoeira sim, ofensa não\n${RULES_MEDIA}\n• Bate-papo vai lá no <#${general}>`), 'regras do #memes', true],
     [clips, simpleEmbed(0x22d3ee, '🎮 Canal de clipes', `Mostra aqui teus **clipes de jogo, jogadas insanas e highlights**! ⚡\n\n• Vídeo grande? Manda link (YouTube, Medal, Twitch…)\n${RULES_MEDIA}\n• Conversa longa vai no <#${general}>`), 'regras do #clipes', true],
