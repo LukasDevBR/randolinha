@@ -242,6 +242,9 @@ async function runSetup(guild, { clean = false } = {}) {
   const chatCat = await channel('💬 Chat Geral', CAT, membersTalk, null, { configuredId: parentOf(old.generalChannelId) });
   const general = await channel('geral', T, membersTalk, chatCat, { aliases: ['chat', 'chat-geral', 'general'], configuredId: old.generalChannelId });
   const botCmds = await channel('comandos🤖', T, membersTalk, chatCat, { configuredId: old.memberCommandsChannelId, topic: '🤖 Use os comandos do Randolinha aqui: /perfil, /ranking-xp, /ajuda...' });
+  // Novidades do bot: membros e equipe só leem; escrevem só o bot e o dono (o dono do servidor ignora permissões).
+  const readOnly = [hidden, ow(memberRole, READ, NO_TALK), ow(staffRole, READ, NO_TALK)];
+  const updates = await channel('novidades📢', T, readOnly, chatCat, { configuredId: old.updatesChannelId, topic: '📢 Novidades e atualizações do Randolinha ⚡' });
 
   // 5. Mídia (com reações automáticas)
   const mediaCat = await channel('📸 Mídia', CAT, membersTalk);
@@ -271,7 +274,7 @@ async function runSetup(guild, { clean = false } = {}) {
   const raidTrap = await channel('não-escreva-aqui', T, [], raidCat, { configuredId: old.raidTrapChannelId, topic: '🚨 NÃO ESCREVA AQUI: quem mandar mensagem neste canal é expulso automaticamente.' });
 
   const ours = [...new Set([raidCat, recep, atend, equipeCat, chatCat, mediaCat, modCat, voiceCat])];
-  const keep = new Set([botCmds, createCall, botVoice, welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
+  const keep = new Set([updates, botCmds, createCall, botVoice, welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
 
   // Modo atualizar: tira as calls antigas do setup (Resenha, Casal, Jogando).
   if (!clean) {
@@ -325,6 +328,7 @@ async function runSetup(guild, { clean = false } = {}) {
     generalChannelId: general,
     commandsChannelId: commands,
     memberCommandsChannelId: botCmds,
+    updatesChannelId: updates,
     botVoiceChannelId: botVoice,
     createCallChannelId: createCall,
     levelRoleIds,
@@ -350,6 +354,13 @@ async function runSetup(guild, { clean = false } = {}) {
       '',
       'Digita **/** e escolhe o comando na lista.',
     ].join('\n')), 'guia do canal de comandos', true],
+    [updates, simpleEmbed(0x22d3ee, '📢 Novidades do Randolinha', [
+      'Aqui eu aviso tudo o que muda em mim: comandos novos, melhorias e correções. ⚡',
+      '',
+      '• Só eu e o dono do servidor escrevemos aqui',
+      '• Ativa as notificações do canal pra não perder nada 🔔',
+      `• Dúvidas sobre as novidades? Manda no <#${general}>`,
+    ].join('\n')), 'guia do canal de novidades', true],
     [media, simpleEmbed(0xa855f7, '📸 Canal de mídia', `Aqui é o lugar das **fotos, vídeos, memes, prints e clipes**! ⚡\n\n${RULES_MEDIA}\n• Bate-papo vai lá no <#${general}>`), 'regras do #mídia', true],
     [memes, simpleEmbed(0xf0b232, '😂 Canal de memes', `Solta os **memes, figurinhas e zoeiras** aqui! ⚡\n\n• Zoeira sim, ofensa não\n${RULES_MEDIA}\n• Bate-papo vai lá no <#${general}>`), 'regras do #memes', true],
     [clips, simpleEmbed(0x22d3ee, '🎮 Canal de clipes', `Mostra aqui teus **clipes de jogo, jogadas insanas e highlights**! ⚡\n\n• Vídeo grande? Manda link (YouTube, Medal, Twitch…)\n${RULES_MEDIA}\n• Conversa longa vai no <#${general}>`), 'regras do #clipes', true],
