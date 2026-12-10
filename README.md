@@ -74,7 +74,7 @@
 
 ### 📸 Mídia e voz prontas
 - Canais **#mídia**, **#memes** e **#clipes** com **reações automáticas** 🔥😂.
-- **➕ Criar call**: quem entra ganha uma call só sua (muda nome e limite), que some quando esvazia.
+- **➕ Criar call**: quem entra escolhe o **nome** e **quantas pessoas** podem entrar (ou cria rápido) e ganha uma call só sua, que some quando esvazia.
 - Call **⚡ Trabalhando**: o Randolinha fica nela 24/7 (mudo e surdo, não ouve ninguém).
 - Um **#comandos🤖** no Chat Geral para a galera usar os comandos, e um **#comandos-staff** que só a equipe e o dono veem.
 

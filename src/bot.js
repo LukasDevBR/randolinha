@@ -704,6 +704,7 @@ async function timeout(executor, target, minutes, reason) {
 
 async function onButton(interaction) {
   const [scope, action, id] = interaction.customId.split(':');
+  if (scope === 'call') return tempvoice.onButton(interaction);
 
   if (scope === 'setup') {
     const guild = interaction.guild;
@@ -753,6 +754,7 @@ async function onButton(interaction) {
 async function onModal(interaction) {
   if (interaction.customId === 'form:submit') return forms.handleSubmit(interaction);
   const [scope, action, id] = interaction.customId.split(':');
+  if (scope === 'call') return tempvoice.onModal(interaction);
 
   if (scope === 'form' && action === 'rejectreason') {
     if (!isStaff(interaction.member)) return interaction.reply(ephemeral('🚫 Sem permissão.'));
