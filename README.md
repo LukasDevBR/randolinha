@@ -76,7 +76,7 @@
 - Canais **#mídia**, **#memes** e **#clipes** com **reações automáticas** 🔥😂.
 - **➕ Criar call**: quem entra ganha uma call só sua (muda nome e limite), que some quando esvazia.
 - Call **⚡ Trabalhando**: o Randolinha fica nela 24/7 (mudo e surdo, não ouve ninguém).
-- Um **#comandos-staff** que só a equipe e o dono veem.
+- Um **#comandos🤖** no Chat Geral para a galera usar os comandos, e um **#comandos-staff** que só a equipe e o dono veem.
 
 ---
 

@@ -52,7 +52,7 @@ function generalMessage(guild, cfg, creator) {
   if (cfg.ticketPanelChannelId) fields.push({ name: '🎫 Precisa de ajuda?', value: `Abre um ticket em <#${cfg.ticketPanelChannelId}> (Ajuda, Compras ou Outros) que alguém da equipe te atende.` });
   fields.push(
     { name: '🏆 Níveis e calls', value: 'Conversar e ficar em call dá **XP**: veja o seu com `/perfil` e o top com `/ranking-xp`. Quer uma call só sua? Entra em **➕ Criar call**.' },
-    { name: '📖 Perdido?', value: 'Digita `/ajuda` que eu te mostro todos os comandos.' },
+    { name: '📖 Perdido?', value: 'Digita `/ajuda` que eu te mostro todos os comandos.' + (cfg.memberCommandsChannelId ? ` Usa os comandos lá no <#${cfg.memberCommandsChannelId}>.` : '') },
     { name: '📜 Regras rápidas', value: '• Sem desrespeito, spam ou divulgação\n• 3 advertências = **ban**\n• Não escreva no canal anti-raid 🚨 (expulsão automática)' },
     { name: '🛠️ Quem me criou', value: `Fui feito pelo ${creator} (kn). Qualquer ideia ou bug, chama ele!` },
   );
@@ -241,6 +241,7 @@ async function runSetup(guild, { clean = false } = {}) {
   // 4. Chat Geral
   const chatCat = await channel('💬 Chat Geral', CAT, membersTalk, null, { configuredId: parentOf(old.generalChannelId) });
   const general = await channel('geral', T, membersTalk, chatCat, { aliases: ['chat', 'chat-geral', 'general'], configuredId: old.generalChannelId });
+  const botCmds = await channel('comandos🤖', T, membersTalk, chatCat, { configuredId: old.memberCommandsChannelId, topic: '🤖 Use os comandos do Randolinha aqui: /perfil, /ranking-xp, /ajuda...' });
 
   // 5. Mídia (com reações automáticas)
   const mediaCat = await channel('📸 Mídia', CAT, membersTalk);
@@ -270,11 +271,13 @@ async function runSetup(guild, { clean = false } = {}) {
   const raidTrap = await channel('não-escreva-aqui', T, [], raidCat, { configuredId: old.raidTrapChannelId, topic: '🚨 NÃO ESCREVA AQUI: quem mandar mensagem neste canal é expulso automaticamente.' });
 
   const ours = [...new Set([recep, atend, equipeCat, chatCat, mediaCat, modCat, voiceCat, raidCat])];
-  const keep = new Set([createCall, botVoice, welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
+  const keep = new Set([botCmds, createCall, botVoice, welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
 
   // Modo atualizar: tira as calls antigas do setup (Resenha, Casal, Jogando).
   if (!clean) {
-    for (const c of [...channels.values()].filter((c) => c && c.type === V && c.parentId === voiceCat && RETIRED_CALLS.has(norm(c.name)))) {
+    // Só apaga se foi o setup que criou (ele sempre deixa uma permissão para o próprio bot): nunca uma call do servidor.
+    const madeBySetup = (c) => c.permissionOverwrites.cache.has(me.id);
+    for (const c of [...channels.values()].filter((c) => c && c.type === V && c.parentId === voiceCat && RETIRED_CALLS.has(norm(c.name)) && madeBySetup(c))) {
       if (await c.delete('Setup do Randolinha: call que não é mais usada').then(() => true).catch(() => false)) { channels.delete(c.id); log.push(`🗑️ call antiga ${c.name}`); }
     }
   }
@@ -321,6 +324,7 @@ async function runSetup(guild, { clean = false } = {}) {
     raidTrapChannelId: raidTrap,
     generalChannelId: general,
     commandsChannelId: commands,
+    memberCommandsChannelId: botCmds,
     botVoiceChannelId: botVoice,
     createCallChannelId: createCall,
     levelRoleIds,
@@ -335,6 +339,17 @@ async function runSetup(guild, { clean = false } = {}) {
     [ticketPanel, ticketPanelMessage, 'painel de tickets'],
     [commands, staffCommandsMessage, 'lista de comandos da equipe', true],
     [general, (g) => generalMessage(g, cfg, creator), 'boas-vindas do #geral', true],
+    [botCmds, simpleEmbed(0x22d3ee, '🤖 Canal de comandos', [
+      `Aqui é o lugar de usar meus comandos, pra não poluir o <#${general}>! ⚡`,
+      '',
+      '🏆 `/perfil` • seu nível, XP e tempo em call',
+      '📊 `/ranking-xp` • quem tem mais XP no servidor',
+      '⭐ `/pontos` • `/ranking-pontos` • pontos da equipe na semana',
+      '📖 `/ajuda` • todos os comandos',
+      '⚡ `/sobre` • quem sou eu',
+      '',
+      'Digita **/** e escolhe o comando na lista.',
+    ].join('\n')), 'guia do canal de comandos', true],
     [media, simpleEmbed(0xa855f7, '📸 Canal de mídia', `Aqui é o lugar das **fotos, vídeos, memes, prints e clipes**! ⚡\n\n${RULES_MEDIA}\n• Bate-papo vai lá no <#${general}>`), 'regras do #mídia', true],
     [memes, simpleEmbed(0xf0b232, '😂 Canal de memes', `Solta os **memes, figurinhas e zoeiras** aqui! ⚡\n\n• Zoeira sim, ofensa não\n${RULES_MEDIA}\n• Bate-papo vai lá no <#${general}>`), 'regras do #memes', true],
     [clips, simpleEmbed(0x22d3ee, '🎮 Canal de clipes', `Mostra aqui teus **clipes de jogo, jogadas insanas e highlights**! ⚡\n\n• Vídeo grande? Manda link (YouTube, Medal, Twitch…)\n${RULES_MEDIA}\n• Conversa longa vai no <#${general}>`), 'regras do #clipes', true],

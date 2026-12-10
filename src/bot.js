@@ -502,7 +502,7 @@ function helpEmbed(guild) {
       { name: '🏆 Níveis', value: 'Conversar e ficar em call com a galera dá **XP**.\n`/perfil` mostra seu nível (ou o de alguém) • `/ranking-xp` mostra o top 10.\nNos níveis **5, 10, 20, 30 e 50** você ganha um cargo ⭐.' },
       { name: '🔊 Calls', value: 'Entre em **➕ Criar call** e ganhe uma call só sua. Você pode mudar o nome e o limite dela, e ela some quando todo mundo sai.' },
       { name: '🎫 Precisa de ajuda?', value: `Abra um ticket no canal ${ch(cfg.ticketPanelChannelId, 'abrir-ticket')} que a equipe te atende.` },
-      { name: '⚡ Outros', value: '`/ajuda` esta lista • `/sobre` quem sou eu e quem me criou' },
+      { name: '⚡ Outros', value: '`/ajuda` esta lista • `/sobre` quem sou eu e quem me criou' + (cfg.memberCommandsChannelId && guild.channels.cache.has(cfg.memberCommandsChannelId) ? `\nUse os comandos no <#${cfg.memberCommandsChannelId}>.` : '') },
       { name: '━━━━ 🛡️ EQUIPE ━━━━', value: '​' },
       { name: '🛡️ Moderação', value: '`/adv` dá advertência (a 3ª = ban) • `/tirar-adv` • `/advertencias`\n`/castigo` deixa sem falar • `/limpar` apaga mensagens\n`/upar` • `/rebaixar` sobem ou descem o cargo' },
       { name: '🎫 Tickets e pontos', value: 'Botão **Reivindicar** no ticket (+pontos) • `/fechar-ticket`\n`/pontos` • `/ranking-pontos` • `/ajustar-pontos` (admins). Os pontos zeram toda segunda 00:00.' },

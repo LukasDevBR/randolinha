@@ -127,7 +127,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-a
 
 <article class="doc" id="doc-privacidade" data-tab="privacidade">
   <h2>Política de Privacidade</h2>
-  <p class="meta">Última atualização: 2 de dezembro de 2026</p>
+  <p class="meta">Última atualização: 9 de dezembro de 2026</p>
   <div class="summary"><b>Resumo</b>
     <ul>
       <li>O Randolinha guarda só o necessário para funcionar: respostas do formulário, tickets, advertências, pontos e a configuração do servidor.</li>
@@ -147,6 +147,8 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-a
       <tr><td>Tickets</td><td>Quem abriu, assunto, quem atendeu, datas e, quando o ticket é fechado, a conversa do canal (texto e links dos anexos).</td><td>Equipe do servidor</td></tr>
       <tr><td>Moderação</td><td>Advertências (motivo, quem deu, quando), ups e rebaixamentos, castigos e banimentos.</td><td>Equipe do servidor</td></tr>
       <tr><td>Pontos</td><td>Pontos da equipe por ticket atendido, com data e motivo.</td><td>Membros do servidor</td></tr>
+      <tr><td>Níveis</td><td>Seu XP, nível e quantos minutos você passou em call com outras pessoas.</td><td>Membros do servidor</td></tr>
+      <tr><td>Calls temporárias</td><td>Quais calls criadas pelo “➕ Criar call” existem agora e quem é o dono de cada uma. Some quando a call é apagada.</td><td>Ninguém (uso interno)</td></tr>
       <tr><td>Configuração</td><td>IDs dos canais e cargos escolhidos e textos personalizados do servidor.</td><td>Administradores</td></tr>
     </tbody>
   </table>
@@ -155,6 +157,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-a
     <li>no canal anti-raid, para expulsar quem escreveu lá e registrar no canal de banidos do servidor o que a pessoa mandou;</li>
     <li>nos canais com reações automáticas, para ver se a mensagem tem foto, vídeo ou link.</li>
   </ul>
+  <p>Para os <b>níveis</b>, o bot só nota que você mandou uma mensagem (no máximo uma vez por minuto), sem ler nem guardar o que foi escrito. Nas calls, vê só quem está em cada call e se está com o som desligado, para dar XP. O Randolinha entra mudo e surdo na call “⚡ Trabalhando”: <b>não ouve, não grava e não transmite nada</b>.</p>
   <p>Fora disso, nenhuma mensagem é lida, e o bot não guarda mensagens de outros canais.</p>
 
   <h3 id="p3">3. Para que os dados são usados</h3>
@@ -164,6 +167,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-a
     <li>Atender tickets e guardar o histórico do atendimento.</li>
     <li>Registrar a moderação e proteger o servidor contra ataques (raids).</li>
     <li>Contar os pontos semanais da equipe.</li>
+    <li>Calcular seu XP e nível, dar os cargos de nível e criar e apagar as calls temporárias.</li>
   </ul>
   <p>A base legal é a execução do serviço que você pediu ao usar o bot e o legítimo interesse do servidor em se organizar e se proteger (art. 7º, V e IX, da LGPD).</p>
 
@@ -175,6 +179,7 @@ footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-a
       <tr><td>Registro do ticket</td><td>após 180 dias</td></tr>
       <tr><td>Formulário recusado</td><td>após 90 dias</td></tr>
       <tr><td>Pontos</td><td>após 26 semanas</td></tr>
+      <tr><td>XP e nível</td><td>enquanto o bot estiver no servidor</td></tr>
       <tr><td>Formulário aprovado e advertências</td><td>enquanto o bot estiver no servidor</td></tr>
     </tbody>
   </table>

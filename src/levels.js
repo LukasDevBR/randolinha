@@ -3,6 +3,7 @@
 const { EmbedBuilder } = require('discord.js');
 const db = require('./db');
 const { getConfig } = require('./config');
+const { isPrivilegedRole } = require('./moderation');
 
 const LEVEL_ROLES = [5, 10, 20, 30, 50];
 const MSG_COOLDOWN = 60 * 1000;
@@ -32,7 +33,8 @@ async function levelUp(member, level, channel) {
   const roleId = reached && cfg.levelRoleIds[reached];
   const role = roleId && member.guild.roles.cache.get(roleId);
   let gotRole = false;
-  if (role?.editable && !member.roles.cache.has(role.id)) {
+  // Segurança: nunca dá um cargo de nível que alguém tenha editado para ter poderes.
+  if (role?.editable && !isPrivilegedRole(role) && !member.roles.cache.has(role.id)) {
     const lower = Object.values(cfg.levelRoleIds).filter((id) => id !== role.id && member.roles.cache.has(id));
     await member.roles.remove(lower, 'Nível por XP').catch(() => {});
     gotRole = await member.roles.add(role, `Chegou ao nível ${level}`).then(() => true).catch(() => false);
@@ -50,6 +52,7 @@ async function onMessage(message) {
   if (message.channelId === getConfig(message.guild.id).raidTrapChannelId) return;
   const key = `${message.guild.id}:${message.author.id}`;
   if (Date.now() - (lastMsg.get(key) || 0) < MSG_COOLDOWN) return;
+  if (lastMsg.size > 20000) lastMsg.clear(); // não deixa o mapa crescer para sempre
   lastMsg.set(key, Date.now());
   await addXp(message.member, 15 + Math.floor(Math.random() * 11), message.channel);
   db.save(); // shortcut: grava o arquivo inteiro a cada XP (no máx. 1x/min por pessoa); trocar por gravação agrupada se o bot crescer muito

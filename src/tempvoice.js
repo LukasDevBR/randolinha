@@ -5,6 +5,7 @@ const db = require('./db');
 const { getConfig } = require('./config');
 
 const CREATE_COOLDOWN = 10 * 1000;
+const MAX_CALLS = 25; // por servidor
 const lastCreate = new Map();
 const calls = (guildId) => (db.guild(guildId).tempCalls ||= {}); // canalId -> dono
 
@@ -54,6 +55,8 @@ async function onVoiceState(oldState, newState) {
 
   const key = `${guild.id}:${member.id}`;
   if (Date.now() - (lastCreate.get(key) || 0) < CREATE_COOLDOWN) return; // anti-spam: espera na call de criar
+  if (Object.keys(calls(guild.id)).filter((id) => guild.channels.cache.has(id)).length >= MAX_CALLS) return; // anti-raid: limite de calls abertas por servidor
+  if (lastCreate.size > 5000) lastCreate.clear(); // não deixa o mapa crescer para sempre
   lastCreate.set(key, Date.now());
   await create(member, newState.channel);
 }
