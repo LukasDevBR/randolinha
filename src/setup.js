@@ -51,6 +51,8 @@ function generalMessage(guild, cfg, creator) {
   if (cfg.formChannelId) fields.push({ name: '📥 Chegou agora?', value: `Preenche o formulário em <#${cfg.formChannelId}> pra liberar teu acesso. A equipe analisa e te aprova rapidinho.` });
   if (cfg.ticketPanelChannelId) fields.push({ name: '🎫 Precisa de ajuda?', value: `Abre um ticket em <#${cfg.ticketPanelChannelId}> (Ajuda, Compras ou Outros) que alguém da equipe te atende.` });
   fields.push(
+    { name: '🏆 Níveis e calls', value: 'Conversar e ficar em call dá **XP**: veja o seu com `/perfil` e o top com `/ranking-xp`. Quer uma call só sua? Entra em **➕ Criar call**.' },
+    { name: '📖 Perdido?', value: 'Digita `/ajuda` que eu te mostro todos os comandos.' },
     { name: '📜 Regras rápidas', value: '• Sem desrespeito, spam ou divulgação\n• 3 advertências = **ban**\n• Não escreva no canal anti-raid 🚨 (expulsão automática)' },
     { name: '🛠️ Quem me criou', value: `Fui feito pelo ${creator} (kn). Qualquer ideia ou bug, chama ele!` },
   );
@@ -74,7 +76,8 @@ function staffCommandsMessage(guild) {
       .addFields(
         { name: '🛡️ Moderação', value: '`/upar` • `/rebaixar` • `/adv` (3ª = ban) • `/tirar-adv` • `/advertencias` • `/castigo` • `/limpar`' },
         { name: '🎫 Tickets e pontos', value: '`/fechar-ticket` • `/pontos` • `/ranking-pontos` • `/ajustar-pontos` (admins)' },
-        { name: '⚙️ Configuração (gerenciar servidor)', value: '`/setup` • `/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
+        { name: '⚙️ Configuração (gerenciar servidor)', value: '`/setup` atualiza o servidor (`modo: Apagar TODOS` monta do zero) • `/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
+        { name: '🏆 Níveis', value: '`/perfil` • `/ranking-xp`' },
         { name: '⚡ Outros', value: '`/ajuda` • `/sobre`' },
       ).setFooter(footer(guild))],
     allowedMentions: { parse: [] },
@@ -340,9 +343,21 @@ async function runSetup(guild, { clean = false } = {}) {
   for (const [id, build, label, pin] of posts) {
     const ch = await guild.channels.fetch(id).catch(() => null);
     if (!ch?.isTextBased()) continue;
-    const recent = await ch.messages.fetch({ limit: 10 }).catch(() => null);
+    // Últimas mensagens + fixadas: em canal movimentado a mensagem do setup já saiu das 10 últimas.
+    const recent = [
+      ...((await ch.messages.fetch({ limit: 10 }).catch(() => null))?.values() || []),
+      ...((await ch.messages.fetchPins().catch(() => null))?.items.map((i) => i.message) || []),
+    ];
+    const payload = build(guild);
+    const title = payload.embeds?.[0]?.data?.title;
+    const mine = recent.find((m) => m.author.id === me.id && title && m.embeds[0]?.title === title);
+    if (mine) {
+      const same = mine.embeds[0].description === payload.embeds[0].data.description && JSON.stringify(mine.embeds[0].fields.map((f) => f.value)) === JSON.stringify((payload.embeds[0].data.fields || []).map((f) => f.value));
+      if (!same && await mine.edit(payload).then(() => true).catch(() => false)) log.push(`📝 ${label} atualizado`);
+      continue;
+    }
     if (recent?.some((m) => m.author.id === me.id)) continue;
-    const msg = await ch.send(build(guild)).catch((e) => { warns.push(`⚠️ não consegui publicar em <#${id}>: ${e.message}`); return null; });
+    const msg = await ch.send(payload).catch((e) => { warns.push(`⚠️ não consegui publicar em <#${id}>: ${e.message}`); return null; });
     if (!msg) continue;
     if (pin) await msg.pin().catch(() => {});
     log.push(`📌 ${label} publicado`);
