@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099915455702&scope=bot+applications.commands">
+  <a href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099932232918&scope=bot+applications.commands">
     <img src="https://img.shields.io/badge/Adicionar%20ao%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Adicionar ao Discord">
   </a>
   &nbsp;
@@ -33,7 +33,7 @@
 
 ## 🚀 Comece em 30 segundos
 
-1. **[Clique aqui para adicionar o Randolinha](https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099915455702&scope=bot+applications.commands)** ao seu servidor.
+1. **[Clique aqui para adicionar o Randolinha](https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099932232918&scope=bot+applications.commands)** ao seu servidor.
 2. Digite **`/setup`**.
 3. Pronto. O Randolinha monta o servidor inteiro sozinho: categorias, canais, cargos, painéis e textos. Se você já tiver canais, ele reaproveita e não duplica nada.
 
@@ -74,7 +74,7 @@
 
 ### 📸 Mídia e voz prontas
 - Canais **#mídia**, **#memes** e **#clipes** com **reações automáticas** 🔥😂.
-- Canais de voz **Resenha** (10), **Casal** (2) e **Jogando** (5).
+- **➕ Criar call**: quem entra ganha uma call só sua (muda nome e limite), que some quando esvazia.
 - Call **⚡ Trabalhando**: o Randolinha fica nela 24/7 (mudo e surdo, não ouve ninguém).
 - Um **#comandos-staff** que só a equipe e o dono veem.
 
@@ -85,7 +85,7 @@
 | Comando | Quem usa | O que faz |
 |---|---|---|
 | `/servidores` | Só o criador do bot | Lista os servidores em que o Randolinha está (aparece só no servidor de origem) |
-| `/setup` | Gerenciar servidor | Monta o servidor completo, sem duplicar. Com `apagar-canais-antigos:True` (só o dono) apaga os canais antigos e monta do zero |
+| `/setup` | Gerenciar servidor | Monta e **atualiza** o servidor (cria o que falta e tira o que saiu). Com `modo: Apagar TODOS` (só o dono) apaga os canais e monta do zero |
 | `/configurar` | Gerenciar servidor | `ver`, `canais`, `cargos`, `niveis`, `regras`, `reacoes`, `texto` |
 | `/painel-formulario` · `/painel-tickets` | Gerenciar servidor | Publica os painéis no canal atual |
 | `/upar` · `/rebaixar` | Equipe | Sobe ou desce um nível na escada de cargos |
@@ -94,6 +94,7 @@
 | `/limpar` | Gerenciar mensagens | Apaga mensagens em massa |
 | `/fechar-ticket` | Equipe ou quem reivindicou | Encerra o ticket |
 | `/pontos` · `/ranking-pontos` | Todos | Pontos e ranking da semana |
+| `/perfil` · `/ranking-xp` | Todos | Nível, XP e tempo em call. Conversar e ficar em call dá XP; níveis 5, 10, 20, 30 e 50 ganham cargo |
 | `/ajustar-pontos` | Administradores | Corrige pontos |
 | `/ajuda` · `/sobre` | Todos | Ajuda, sobre o bot e link de convite |
 
@@ -158,5 +159,5 @@ src/
 
 <p align="center">
   Feito com ⚡ por <b>@tio_rafas</b> · Nascido no servidor <b>Proibido Randolas</b><br>
-  <a href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099915455702&scope=bot+applications.commands">Adicione o Randolinha ao seu servidor</a>
+  <a href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099932232918&scope=bot+applications.commands">Adicione o Randolinha ao seu servidor</a>
 </p>
