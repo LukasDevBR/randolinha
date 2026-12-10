@@ -355,7 +355,7 @@ async function onCommand(interaction) {
 
   switch (name) {
     case 'ajuda':
-      return interaction.reply({ embeds: [helpEmbed()], flags: MessageFlags.Ephemeral });
+      return interaction.reply({ embeds: [helpEmbed(guild)], flags: MessageFlags.Ephemeral });
 
     case 'servidores': {
       if (!(await isBotOwner(interaction.user.id))) return interaction.reply(ephemeral('🔒 Só o criador do Randolinha pode usar este comando.'));
@@ -489,21 +489,27 @@ async function onCommand(interaction) {
   }
 }
 
-function helpEmbed() {
+function helpEmbed(guild) {
+  const cfg = getConfig(guild.id);
+  const ch = (id, name) => (id && guild.channels.cache.has(id) ? `<#${id}>` : `**#${name}**`);
   return new EmbedBuilder()
     .setColor(0x5865f2)
-    .setTitle(`📖 Comandos da ${BOT_NAME}`)
+    .setTitle(`📖 Comandos do ${BOT_NAME} ⚡`)
+    .setDescription('Digite **/** no chat e escolha o comando na lista. Só você vê esta mensagem.')
     .addFields(
-      { name: '⚙️ Configuração (gerenciar servidor)', value: '`/setup` cria e atualiza tudo sozinho (`modo: Apagar TODOS` monta do zero)\n`/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
-      { name: '📋 Formulário', value: 'Botão no canal de entrada → a equipe aprova ou recusa no canal de análise.' },
-      { name: '🎫 Tickets', value: 'Menu no canal de tickets • botão **Reivindicar** (+pontos) • `/fechar-ticket`' },
-      { name: '🛡️ Moderação (equipe)', value: '`/upar` • `/rebaixar` • `/adv` (3ª = ban) • `/tirar-adv` • `/advertencias` • `/castigo` • `/limpar`' },
-      { name: '🚨 Anti-raid', value: 'Quem escrever no canal anti-raid é **expulso na hora**. Configure com `/configurar canais anti-raid:`.' },
-      { name: '🔥 Reações automáticas', value: 'Reajo sozinho em fotos, vídeos, memes e links. Configure com `/configurar reacoes`.' },
-      { name: '⭐ Pontos', value: '`/pontos` • `/ranking-pontos` • `/ajustar-pontos` (admins). Zera toda segunda 00:00 (Brasília).' },
-      { name: '🏆 Níveis', value: 'Conversar e ficar em call dá XP • `/perfil` • `/ranking-xp`. Níveis 5, 10, 20, 30 e 50 ganham cargo.' },
-      { name: '🔊 Calls', value: 'Entre em **➕ Criar call** e ganhe uma call só sua, que some quando esvazia.' },
-      { name: '⚡ Outros', value: '`/sobre` • `/ajuda`' },
+      { name: '━━━━ 👋 PARA TODO MUNDO ━━━━', value: '​' },
+      { name: '📥 Entrar no servidor', value: `Clique no botão do canal ${ch(cfg.formChannelId, 'entrada')} e preencha o formulário. A equipe aprova e você libera o chat, a mídia e as calls.` },
+      { name: '🏆 Níveis', value: 'Conversar e ficar em call com a galera dá **XP**.\n`/perfil` mostra seu nível (ou o de alguém) • `/ranking-xp` mostra o top 10.\nNos níveis **5, 10, 20, 30 e 50** você ganha um cargo ⭐.' },
+      { name: '🔊 Calls', value: 'Entre em **➕ Criar call** e ganhe uma call só sua. Você pode mudar o nome e o limite dela, e ela some quando todo mundo sai.' },
+      { name: '🎫 Precisa de ajuda?', value: `Abra um ticket no canal ${ch(cfg.ticketPanelChannelId, 'abrir-ticket')} que a equipe te atende.` },
+      { name: '⚡ Outros', value: '`/ajuda` esta lista • `/sobre` quem sou eu e quem me criou' },
+      { name: '━━━━ 🛡️ EQUIPE ━━━━', value: '​' },
+      { name: '🛡️ Moderação', value: '`/adv` dá advertência (a 3ª = ban) • `/tirar-adv` • `/advertencias`\n`/castigo` deixa sem falar • `/limpar` apaga mensagens\n`/upar` • `/rebaixar` sobem ou descem o cargo' },
+      { name: '🎫 Tickets e pontos', value: 'Botão **Reivindicar** no ticket (+pontos) • `/fechar-ticket`\n`/pontos` • `/ranking-pontos` • `/ajustar-pontos` (admins). Os pontos zeram toda segunda 00:00.' },
+      { name: '━━━━ ⚙️ ADMINISTRAÇÃO ━━━━', value: '​' },
+      { name: '⚙️ Montar o servidor', value: '`/setup` cria e **atualiza** tudo sozinho.\n`/setup modo: Apagar TODOS` apaga os canais e monta do zero (só o dono).' },
+      { name: '🔧 Ajustes', value: '`/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
+      { name: '🚨 Proteções', value: 'Quem escrever no canal anti-raid é **expulso na hora**. Reações automáticas em fotos, vídeos e memes (`/configurar reacoes`).' },
     );
 }
 
