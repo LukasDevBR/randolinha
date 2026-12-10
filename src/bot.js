@@ -468,12 +468,20 @@ async function onCommand(interaction) {
       const user = interaction.options.getUser('membro') || interaction.user;
       return interaction.reply({ embeds: [points.userEmbed(guild.id, user)], flags: MessageFlags.Ephemeral });
     }
-    case 'perfil': {
-      const user = interaction.options.getUser('membro') || interaction.user;
-      return interaction.reply({ embeds: [levels.profileEmbed(guild, user)], allowedMentions: { parse: [] } });
+    case 'perfil':
+    case 'ranking-xp': {
+      // Fora do #comandos🤖 a resposta aparece só para quem usou, para não poluir os chats.
+      const cmdCh = getConfig(guild.id).memberCommandsChannelId;
+      const quiet = !!cmdCh && guild.channels.cache.has(cmdCh) && interaction.channelId !== cmdCh;
+      const embed = name === 'perfil'
+        ? levels.profileEmbed(guild, interaction.options.getUser('membro') || interaction.user)
+        : levels.rankingEmbed(guild);
+      return interaction.reply({
+        embeds: [embed],
+        ...(quiet ? { content: `💡 Só você está vendo. Use no <#${cmdCh}> para mostrar para a galera!`, flags: MessageFlags.Ephemeral } : {}),
+        allowedMentions: { parse: [] },
+      });
     }
-    case 'ranking-xp':
-      return interaction.reply({ embeds: [levels.rankingEmbed(guild)], allowedMentions: { parse: [] } });
     case 'ranking-pontos':
       return interaction.reply({ embeds: [points.rankingEmbed(guild)], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
     case 'ajustar-pontos': {
