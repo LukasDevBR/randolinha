@@ -65,6 +65,8 @@ function getConfig(guildId) {
   cfg.generalChannelId = saved.generalChannelId || '';
   cfg.commandsChannelId = saved.commandsChannelId || '';
   cfg.botVoiceChannelId = saved.botVoiceChannelId || ''; // call "⚡ Trabalhando" onde o bot fica 24/7
+  cfg.createCallChannelId = saved.createCallChannelId || ''; // "➕ Criar call" (calls temporárias)
+  cfg.levelRoleIds = saved.levelRoleIds && typeof saved.levelRoleIds === 'object' ? { ...saved.levelRoleIds } : {}; // nível -> cargo
   // canalId -> lista de emojis das reações automáticas
   cfg.autoReact = {};
   if (saved.autoReact && typeof saved.autoReact === 'object') {

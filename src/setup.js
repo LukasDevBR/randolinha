@@ -5,6 +5,7 @@ const { getConfig, setConfig, OWNER_TAG } = require('./config');
 const { formPanelMessage } = require('./forms');
 const { ticketPanelMessage } = require('./tickets');
 const { trapWarningMessage } = require('./antiraid');
+const { LEVEL_ROLES } = require('./levels');
 
 /** Permissões que o Randolinha precisa (as mesmas do link de convite). */
 const REQUIRED_PERMISSIONS = [
@@ -91,10 +92,16 @@ const ROLE_NAMES = {
   warn1: ['1.adv', '1 adv', 'adv1', 'adv 1', 'Advertência 1', 'Warn 1'],
   warn2: ['2.adv', '2 adv', 'adv2', 'adv 2', 'Advertência 2', 'Warn 2'],
 };
+for (const l of LEVEL_ROLES) ROLE_NAMES[`lvl${l}`] = [`⭐ Nível ${l}`, `Nível ${l}`, `Level ${l}`, `Lvl ${l}`];
+const LEVEL_COLORS = [0x57f287, 0x22d3ee, 0x5865f2, 0xa855f7, 0xf0b232];
+
+/** Calls que versões antigas do setup criavam e o modo atualizar remove (só dentro da categoria de voz do bot). */
+const RETIRED_CALLS = new Set(['Resenha', 'Casal 1', 'Casal 2', 'Casal 3', 'Jogando 1', 'Jogando 2', 'Jogando 3'].map(norm));
 
 /**
  * Monta o servidor.
- * - Modo normal: reaproveita o que já existe (sem duplicar) e só ACRESCENTA as permissões que faltam.
+ * - Modo atualizar (padrão): reaproveita o que já existe (sem duplicar), só ACRESCENTA as permissões que faltam
+ *   e remove as calls que o setup não usa mais (RETIRED_CALLS).
  * - Modo limpar (clean: true): cria toda a estrutura nova e depois APAGA todos os canais que existiam antes.
  */
 async function runSetup(guild, { clean = false } = {}) {
@@ -147,6 +154,8 @@ async function runSetup(guild, { clean = false } = {}) {
   const staffRole = await staffRoleOf();
   const warn1 = await grantedRole('warn1', { color: 0xf0b232 }, old.warn1RoleId);
   const warn2 = await grantedRole('warn2', { color: 0xe67e22 }, old.warn2RoleId);
+  const levelRoleIds = {};
+  for (const [i, l] of LEVEL_ROLES.entries()) levelRoleIds[l] = await grantedRole(`lvl${l}`, { color: LEVEL_COLORS[i] }, old.levelRoleIds[l]);
   // "Dono" = cargo mais alto da escada de níveis (se configurado); também vê o canal de comandos.
   const bossRole = old.rankRoleIds.filter((id) => guild.roles.cache.has(id)).at(-1);
 
@@ -245,9 +254,9 @@ async function runSetup(guild, { clean = false } = {}) {
 
   // 7. Canais de Voz
   const voiceCat = await channel('🔊 Canais de Voz', CAT, membersVoice);
-  for (const [name, userLimit] of [['🗣️ Resenha', 10], ['💞 Casal 1', 2], ['💞 Casal 2', 2], ['💞 Casal 3', 2], ['🎮 Jogando 1', 5], ['🎮 Jogando 2', 5], ['🎮 Jogando 3', 5]]) {
-    await channel(name, V, membersVoice, voiceCat, { userLimit });
-  }
+  // Quem entra aqui ganha uma call só sua (tempvoice.js).
+  const createCall = await channel('➕ Criar call', V, membersVoice, voiceCat, { configuredId: old.createCallChannelId });
+  if (!me.permissions.has(P.MoveMembers)) warns.push('⚠️ Para as calls temporárias funcionarem, dê ao meu cargo a permissão **Mover membros**.');
   // Call só do bot: todo mundo vê o Randolinha "trabalhando", mas ninguém entra.
   const lookOnly = (id) => ow(id, [P.ViewChannel], [P.Connect]);
   const botVoice = await channel('⚡ Trabalhando', V, [hidden, lookOnly(memberRole), lookOnly(staffRole), ow(me.id, [...new Set([...botOw.allow, ...VOICE])])], voiceCat,
@@ -258,7 +267,14 @@ async function runSetup(guild, { clean = false } = {}) {
   const raidTrap = await channel('não-escreva-aqui', T, [], raidCat, { configuredId: old.raidTrapChannelId, topic: '🚨 NÃO ESCREVA AQUI: quem mandar mensagem neste canal é expulso automaticamente.' });
 
   const ours = [...new Set([recep, atend, equipeCat, chatCat, mediaCat, modCat, voiceCat, raidCat])];
-  const keep = new Set([botVoice, welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
+  const keep = new Set([createCall, botVoice, welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
+
+  // Modo atualizar: tira as calls antigas do setup (Resenha, Casal, Jogando).
+  if (!clean) {
+    for (const c of [...channels.values()].filter((c) => c && c.type === V && c.parentId === voiceCat && RETIRED_CALLS.has(norm(c.name)))) {
+      if (await c.delete('Setup do Randolinha: call que não é mais usada').then(() => true).catch(() => false)) { channels.delete(c.id); log.push(`🗑️ call antiga ${c.name}`); }
+    }
+  }
 
   // Modo limpar: apaga tudo o que existia antes (primeiro os canais, depois as categorias).
   // Canais exigidos pelo Discord (regras / avisos da comunidade) não podem ser apagados e ficam.
@@ -303,6 +319,8 @@ async function runSetup(guild, { clean = false } = {}) {
     generalChannelId: general,
     commandsChannelId: commands,
     botVoiceChannelId: botVoice,
+    createCallChannelId: createCall,
+    levelRoleIds,
     autoReact,
   });
   const cfg = getConfig(guild.id);
@@ -337,6 +355,7 @@ async function runSetup(guild, { clean = false } = {}) {
   if (!cfg.rankRoleIds.length) tips.push('ℹ️ Para usar **/upar**, **/rebaixar** e os **tickets com pontos**, defina os níveis de cargo com `/configurar niveis`.');
   tips.push(`ℹ️ Use os comandos em <#${commands}>: só a equipe e o dono veem esse canal.`);
   tips.push('ℹ️ Quem for aprovado no formulário ganha **Membro** e passa a ver chat, mídia e voz.');
+  tips.push('ℹ️ Quem entrar em **➕ Criar call** ganha uma call só sua. Conversar e ficar em call dá **XP** (`/perfil`, `/ranking-xp`).');
 
   return {
     ok: true,

@@ -26,6 +26,8 @@ const points = require('./points');
 const antiraid = require('./antiraid');
 const autoreact = require('./autoreact');
 const voicekeeper = require('./voicekeeper');
+const levels = require('./levels');
+const tempvoice = require('./tempvoice');
 const { runSetup, REQUIRED_PERMISSIONS } = require('./setup');
 
 const client = new Client({
@@ -68,7 +70,11 @@ const commands = [
   new SlashCommandBuilder().setName('sobre').setDescription('Quem é o Randolinha, o que ele faz e quem o criou'),
   new SlashCommandBuilder()
     .setName('setup').setDescription('Cria automaticamente os canais e cargos do Randolinha neste servidor').setDefaultMemberPermissions(MANAGE)
-    .addBooleanOption((o) => o.setName('apagar-canais-antigos').setDescription('APAGA todos os canais que já existem e monta tudo do zero (só o dono do servidor)')),
+    .addStringOption((o) => o.setName('modo').setDescription('Padrão: atualizar o servidor')
+      .addChoices(
+        { name: 'Atualizar servidor (cria o que falta e tira o que saiu)', value: 'atualizar' },
+        { name: 'Apagar TODOS os canais e criar de novo (só o dono)', value: 'zero' },
+      )),
   new SlashCommandBuilder()
     .setName('configurar')
     .setDescription('Configura o Randolinha neste servidor')
@@ -142,6 +148,8 @@ const commands = [
     .addIntegerOption((o) => o.setName('quantidade').setDescription('Quantas mensagens apagar').setRequired(true).setMinValue(1).setMaxValue(100)),
   new SlashCommandBuilder().setName('pontos').setDescription('Mostra os pontos da semana').addUserOption(userOpt('membro', 'De quem (padrão: você)', false)),
   new SlashCommandBuilder().setName('ranking-pontos').setDescription('Mostra o ranking de pontos da semana'),
+  new SlashCommandBuilder().setName('perfil').setDescription('Mostra nível, XP e tempo em call').addUserOption(userOpt('membro', 'De quem (padrão: você)', false)),
+  new SlashCommandBuilder().setName('ranking-xp').setDescription('Mostra quem tem mais XP no servidor'),
   new SlashCommandBuilder()
     .setName('ajustar-pontos').setDescription('Adiciona ou remove pontos de alguém (administradores)')
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
@@ -203,6 +211,8 @@ client.once(Events.ClientReady, async (c) => {
   setInterval(() => db.prune(), 24 * 60 * 60 * 1000).unref();
   points.startWeeklyReset(c);
   voicekeeper.start(c);
+  levels.start(c);
+  await tempvoice.sweep(c).catch((e) => console.warn('[calls] limpeza:', e.message));
 });
 
 client.on(Events.GuildCreate, async (guild) => {
@@ -306,7 +316,9 @@ client.on(Events.ChannelDelete, (channel) => tickets.onChannelDelete(channel));
 client.on(Events.MessageCreate, (message) => {
   antiraid.onMessage(message).catch((e) => console.error('[antiraid] Erro:', e));
   autoreact.onMessage(message).catch((e) => console.error('[reações] Erro:', e));
+  levels.onMessage(message).catch((e) => console.error('[xp] Erro:', e));
 });
+client.on(Events.VoiceStateUpdate, (oldState, newState) => tempvoice.onVoiceState(oldState, newState).catch((e) => console.error('[calls] Erro:', e)));
 client.on(Events.GuildBanAdd, (ban) => moderation.onBan(ban).catch((e) => console.error('[mod] Erro no anúncio de ban:', e)));
 
 // ===== Interações =====
@@ -387,7 +399,7 @@ async function onCommand(interaction) {
       if (!canManage(interaction)) return interaction.reply(ephemeral('🚫 Só quem pode gerenciar o servidor.'));
       const wait = onCooldown(`${guild.id}:setup`, 60000);
       if (wait) return interaction.reply(ephemeral(`⏳ O setup acabou de rodar. Espere ${wait}s.`));
-      if (interaction.options.getBoolean('apagar-canais-antigos')) {
+      if (interaction.options.getString('modo') === 'zero') {
         cooldowns.delete(`${guild.id}:setup`); // só conta quando confirmar
         if (interaction.user.id !== guild.ownerId) return interaction.reply(ephemeral('🚫 Só o **dono do servidor** pode apagar os canais antigos.'));
         const n = guild.channels.cache.size;
@@ -456,6 +468,12 @@ async function onCommand(interaction) {
       const user = interaction.options.getUser('membro') || interaction.user;
       return interaction.reply({ embeds: [points.userEmbed(guild.id, user)], flags: MessageFlags.Ephemeral });
     }
+    case 'perfil': {
+      const user = interaction.options.getUser('membro') || interaction.user;
+      return interaction.reply({ embeds: [levels.profileEmbed(guild, user)], allowedMentions: { parse: [] } });
+    }
+    case 'ranking-xp':
+      return interaction.reply({ embeds: [levels.rankingEmbed(guild)], allowedMentions: { parse: [] } });
     case 'ranking-pontos':
       return interaction.reply({ embeds: [points.rankingEmbed(guild)], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
     case 'ajustar-pontos': {
@@ -476,13 +494,15 @@ function helpEmbed() {
     .setColor(0x5865f2)
     .setTitle(`📖 Comandos da ${BOT_NAME}`)
     .addFields(
-      { name: '⚙️ Configuração (gerenciar servidor)', value: '`/setup` cria tudo sozinho (`apagar-canais-antigos:` monta do zero)\n`/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
+      { name: '⚙️ Configuração (gerenciar servidor)', value: '`/setup` cria e atualiza tudo sozinho (`modo: Apagar TODOS` monta do zero)\n`/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
       { name: '📋 Formulário', value: 'Botão no canal de entrada → a equipe aprova ou recusa no canal de análise.' },
       { name: '🎫 Tickets', value: 'Menu no canal de tickets • botão **Reivindicar** (+pontos) • `/fechar-ticket`' },
       { name: '🛡️ Moderação (equipe)', value: '`/upar` • `/rebaixar` • `/adv` (3ª = ban) • `/tirar-adv` • `/advertencias` • `/castigo` • `/limpar`' },
       { name: '🚨 Anti-raid', value: 'Quem escrever no canal anti-raid é **expulso na hora**. Configure com `/configurar canais anti-raid:`.' },
       { name: '🔥 Reações automáticas', value: 'Reajo sozinho em fotos, vídeos, memes e links. Configure com `/configurar reacoes`.' },
       { name: '⭐ Pontos', value: '`/pontos` • `/ranking-pontos` • `/ajustar-pontos` (admins). Zera toda segunda 00:00 (Brasília).' },
+      { name: '🏆 Níveis', value: 'Conversar e ficar em call dá XP • `/perfil` • `/ranking-xp`. Níveis 5, 10, 20, 30 e 50 ganham cargo.' },
+      { name: '🔊 Calls', value: 'Entre em **➕ Criar call** e ganhe uma call só sua, que some quando esvazia.' },
       { name: '⚡ Outros', value: '`/sobre` • `/ajuda`' },
     );
 }
