@@ -262,7 +262,9 @@ async function runSetup(guild, { clean = false } = {}) {
   // 7. Canais de Voz
   const voiceCat = await channel('🔊 Canais de Voz', CAT, membersVoice);
   // Quem entra aqui ganha uma call só sua (tempvoice.js).
-  const createCall = await channel('➕ Criar call', V, membersVoice, voiceCat, { configuredId: old.createCallChannelId });
+  // Membros leem o chat dela para ver os botões de montar a call (mas não escrevem lá).
+  const hubOw = (id) => ow(id, [...VOICE, P.ReadMessageHistory], [P.SendMessages]);
+  const createCall = await channel('➕ Criar call', V, [hidden, hubOw(memberRole), hubOw(staffRole)], voiceCat, { configuredId: old.createCallChannelId });
   if (!me.permissions.has(P.MoveMembers)) warns.push('⚠️ Para as calls temporárias funcionarem, dê ao meu cargo a permissão **Mover membros**.');
   // Call só do bot: todo mundo vê o Randolinha "trabalhando", mas ninguém entra.
   const lookOnly = (id) => ow(id, [P.ViewChannel], [P.Connect]);
