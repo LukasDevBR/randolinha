@@ -1,5 +1,5 @@
 // /setup: monta o servidor completo do Randolinha (sem duplicar o que já existe) e salva a configuração.
-// Ordem das categorias: Recepção, Atendimento, Equipe, Chat Geral, Mídia, Moderação, Canais de Voz, Anti-raid.
+// Ordem das categorias: Anti-raid (no topo, para quem entra ver o aviso primeiro), Recepção, Atendimento, Equipe, Chat Geral, Mídia, Moderação, Canais de Voz.
 const { ChannelType, EmbedBuilder, PermissionsBitField, PermissionFlagsBits: P } = require('discord.js');
 const { getConfig, setConfig, OWNER_TAG } = require('./config');
 const { formPanelMessage } = require('./forms');
@@ -270,7 +270,7 @@ async function runSetup(guild, { clean = false } = {}) {
   const raidCat = await channel('🚨 Anti-raid', CAT, [], null, { aliases: ['ant-raid'], configuredId: parentOf(old.raidTrapChannelId) });
   const raidTrap = await channel('não-escreva-aqui', T, [], raidCat, { configuredId: old.raidTrapChannelId, topic: '🚨 NÃO ESCREVA AQUI: quem mandar mensagem neste canal é expulso automaticamente.' });
 
-  const ours = [...new Set([recep, atend, equipeCat, chatCat, mediaCat, modCat, voiceCat, raidCat])];
+  const ours = [...new Set([raidCat, recep, atend, equipeCat, chatCat, mediaCat, modCat, voiceCat])];
   const keep = new Set([botCmds, createCall, botVoice, welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
 
   // Modo atualizar: tira as calls antigas do setup (Resenha, Casal, Jogando).
