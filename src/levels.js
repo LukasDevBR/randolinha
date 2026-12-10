@@ -64,9 +64,10 @@ async function voiceTick(client) {
   for (const guild of client.guilds.cache.values()) {
     const skip = new Set([guild.afkChannelId, getConfig(guild.id).botVoiceChannelId]);
     for (const vs of guild.voiceStates.cache.values()) {
-      if (!vs.channel || skip.has(vs.channelId) || !vs.member || vs.member.user.bot || vs.deaf) continue;
-      if (vs.channel.members.filter((m) => !m.user.bot).size < 2) continue;
-      const u = await addXp(vs.member, VOICE_XP, null);
+      if (!vs.channel || skip.has(vs.channelId) || !vs.member || vs.member.user.bot) continue;
+      // O tempo em call sempre conta; o XP só com mais alguém na call e sem estar surdo (para ninguém farmar sozinho).
+      const company = !vs.deaf && vs.channel.members.filter((m) => !m.user.bot).size >= 2;
+      const u = company ? await addXp(vs.member, VOICE_XP, null) : (users(guild.id)[vs.member.id] ||= { xp: 0, voiceMin: 0 });
       u.voiceMin = (u.voiceMin || 0) + 1;
       changed = true;
     }
@@ -96,7 +97,8 @@ function profileEmbed(guild, user) {
       { name: 'Ranking', value: pos ? `#${pos}` : '—', inline: true },
       { name: `Próximo nível: ${u.xp - from}/${to - from} XP`, value: '🟦'.repeat(filled) + '⬛'.repeat(10 - filled) },
       { name: 'Tempo em call', value: `${Math.floor(minutes / 60)}h ${minutes % 60}min`, inline: true },
-    );
+    )
+    .setFooter({ text: 'Call dá XP só com mais alguém nela • o tempo atualiza a cada minuto' });
 }
 
 function rankingEmbed(guild) {
