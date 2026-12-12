@@ -85,7 +85,7 @@
 | Comando | Quem usa | O que faz |
 |---|---|---|
 | `/servidores` | Só o criador do bot | Lista os servidores em que o Randolinha está (aparece só no servidor de origem) |
-| `/setup` | Gerenciar servidor | Monta e **atualiza** o servidor (cria o que falta e tira o que saiu). Com `modo: Apagar TODOS` (só o dono) apaga os canais e monta do zero |
+| `/setup` | Gerenciar servidor | Monta e **atualiza** o servidor (cria o que falta e tira o que saiu). Com `modo: Escolher canais` cria só os canais marcados na lista, sem mexer nos outros. Com `modo: Apagar TODOS` (só o dono) apaga os canais e monta do zero |
 | `/configurar` | Gerenciar servidor | `ver`, `canais`, `cargos`, `niveis`, `regras`, `reacoes`, `texto` |
 | `/painel-formulario` · `/painel-tickets` | Gerenciar servidor | Publica os painéis no canal atual |
 | `/upar` · `/rebaixar` | Equipe | Sobe ou desce um nível na escada de cargos |

@@ -14,6 +14,7 @@ const {
   Partials,
   PermissionFlagsBits,
   SlashCommandBuilder,
+  StringSelectMenuBuilder,
   TextInputBuilder,
   TextInputStyle,
 } = require('discord.js');
@@ -28,7 +29,7 @@ const autoreact = require('./autoreact');
 const voicekeeper = require('./voicekeeper');
 const levels = require('./levels');
 const tempvoice = require('./tempvoice');
-const { runSetup, REQUIRED_PERMISSIONS } = require('./setup');
+const { runSetup, REQUIRED_PERMISSIONS, catalogStatus } = require('./setup');
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers, GatewayIntentBits.GuildModeration, GatewayIntentBits.GuildVoiceStates, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent],
@@ -73,6 +74,7 @@ const commands = [
     .addStringOption((o) => o.setName('modo').setDescription('Padrão: atualizar o servidor')
       .addChoices(
         { name: 'Atualizar servidor (cria o que falta e tira o que saiu)', value: 'atualizar' },
+        { name: 'Escolher canais (cria só os que você marcar)', value: 'escolher' },
         { name: 'Apagar TODOS os canais e criar de novo (só o dono)', value: 'zero' },
       )),
   new SlashCommandBuilder()
@@ -340,6 +342,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       if (wait) return interaction.reply(ephemeral(`⏳ Espere ${wait}s para abrir outro ticket.`));
       return await tickets.openTicket(interaction, interaction.values[0]);
     }
+    if (interaction.isStringSelectMenu() && interaction.customId === 'setup:escolher') return await createChosen(interaction, interaction.values);
     if (interaction.isModalSubmit()) return await onModal(interaction);
   } catch (err) {
     console.error('[bot] Erro na interação:', err);
@@ -397,6 +400,7 @@ async function onCommand(interaction) {
 
     case 'setup': {
       if (!canManage(interaction)) return interaction.reply(ephemeral('🚫 Só quem pode gerenciar o servidor.'));
+      if (interaction.options.getString('modo') === 'escolher') return interaction.reply({ ...pickerMessage(guild), flags: MessageFlags.Ephemeral });
       const wait = onCooldown(`${guild.id}:setup`, 60000);
       if (wait) return interaction.reply(ephemeral(`⏳ O setup acabou de rodar. Espere ${wait}s.`));
       if (interaction.options.getString('modo') === 'zero') {
@@ -515,7 +519,7 @@ function helpEmbed(guild) {
       { name: '🛡️ Moderação', value: '`/adv` dá advertência (a 3ª = ban) • `/tirar-adv` • `/advertencias`\n`/castigo` deixa sem falar • `/limpar` apaga mensagens\n`/upar` • `/rebaixar` sobem ou descem o cargo' },
       { name: '🎫 Tickets e pontos', value: 'Botão **Reivindicar** no ticket (+pontos) • `/fechar-ticket`\n`/pontos` • `/ranking-pontos` • `/ajustar-pontos` (admins). Os pontos zeram toda segunda 00:00.' },
       { name: '━━━━ ⚙️ ADMINISTRAÇÃO ━━━━', value: '​' },
-      { name: '⚙️ Montar o servidor', value: '`/setup` cria e **atualiza** tudo sozinho.\n`/setup modo: Apagar TODOS` apaga os canais e monta do zero (só o dono).' },
+      { name: '⚙️ Montar o servidor', value: '`/setup` cria e **atualiza** tudo sozinho.\n`/setup modo: Escolher canais` cria só os canais que você marcar.\n`/setup modo: Apagar TODOS` apaga os canais e monta do zero (só o dono).' },
       { name: '🔧 Ajustes', value: '`/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
       { name: '🚨 Proteções', value: 'Quem escrever no canal anti-raid é **expulso na hora**. Reações automáticas em fotos, vídeos e memes (`/configurar reacoes`).' },
     );
@@ -710,6 +714,44 @@ async function timeout(executor, target, minutes, reason) {
   return { ok: true, message: `🔇 ${target} ficou de castigo por ${minutes} min.` };
 }
 
+/** `/setup modo: Escolher canais`: lista com os canais que o servidor ainda não tem. */
+function pickerMessage(guild) {
+  const status = catalogStatus(guild);
+  const missing = status.filter((c) => !c.exists);
+  const have = status.length - missing.length;
+  if (!missing.length) return { content: '✅ Este servidor já tem todos os canais do Randolinha!' };
+  return {
+    embeds: [new EmbedBuilder().setColor(0x22d3ee).setTitle('🧩 Quais canais você quer criar?')
+      .setDescription([
+        'Marque na lista **só os que você quer** (pode marcar vários) e feche a lista para eu criar.',
+        'Nenhum canal do servidor é apagado ou movido. Crio também a categoria e os cargos que eles usam.',
+        ...(have ? [`☑️ ${have} canal(is) você já tem, então não aparecem na lista.`] : []),
+      ].join(String.fromCharCode(10, 10)))],
+    components: [
+      new ActionRowBuilder().addComponents(
+        new StringSelectMenuBuilder().setCustomId('setup:escolher').setPlaceholder('Escolha os canais...').setMinValues(1).setMaxValues(missing.length)
+          .addOptions(missing.map((c) => ({ label: c.name, value: c.key, description: c.about, emoji: c.emoji }))),
+      ),
+      new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId('setup:todos').setLabel(`Criar todos os que faltam (${missing.length})`).setEmoji('✨').setStyle(ButtonStyle.Primary),
+        new ButtonBuilder().setCustomId('setup:cancelar').setLabel('Cancelar').setStyle(ButtonStyle.Secondary),
+      ),
+    ],
+  };
+}
+
+async function createChosen(interaction, keys) {
+  const { guild } = interaction;
+  if (!canManage(interaction)) return interaction.reply(ephemeral('🚫 Só quem pode gerenciar o servidor.'));
+  if (!keys.length) return interaction.update({ content: '✅ Este servidor já tem todos os canais do Randolinha!', embeds: [], components: [] });
+  const wait = onCooldown(`${guild.id}:setup`, 60000);
+  if (wait) return interaction.reply(ephemeral(`⏳ O setup acabou de rodar. Espere ${wait}s.`));
+  await interaction.update({ content: '🛠️ Criando os canais que você escolheu...', embeds: [], components: [] });
+  const res = await runSetup(guild, { only: keys }).catch((e) => ({ ok: false, message: `❌ Erro no setup: ${e.message}` }));
+  if (res.ok) { await syncApprovedRoles(guild).catch(() => {}); voicekeeper.keep(guild); }
+  return interaction.editReply({ content: res.message.slice(0, 2000), allowedMentions: { parse: [] } });
+}
+
 async function onButton(interaction) {
   const [scope, action, id] = interaction.customId.split(':');
   if (scope === 'call') return tempvoice.onButton(interaction);
@@ -717,6 +759,7 @@ async function onButton(interaction) {
   if (scope === 'setup') {
     const guild = interaction.guild;
     if (action === 'cancelar') return interaction.update({ content: '❎ Cancelado. Nenhum canal foi apagado.', embeds: [], components: [] });
+    if (action === 'todos') return createChosen(interaction, catalogStatus(guild).filter((c) => !c.exists).map((c) => c.key));
     if (action !== 'limpar') return;
     if (interaction.user.id !== guild.ownerId) return interaction.reply(ephemeral('🚫 Só o dono do servidor pode confirmar.'));
     if (Date.now() - Number(id) > 2 * 60 * 1000) return interaction.update({ content: '⌛ Esse botão expirou. Use o /setup de novo.', embeds: [], components: [] });

@@ -51,9 +51,9 @@ function generalMessage(guild, cfg, creator) {
   if (cfg.formChannelId) fields.push({ name: '📥 Chegou agora?', value: `Preenche o formulário em <#${cfg.formChannelId}> pra liberar teu acesso. A equipe analisa e te aprova rapidinho.` });
   if (cfg.ticketPanelChannelId) fields.push({ name: '🎫 Precisa de ajuda?', value: `Abre um ticket em <#${cfg.ticketPanelChannelId}> (Ajuda, Compras ou Outros) que alguém da equipe te atende.` });
   fields.push(
-    { name: '🏆 Níveis e calls', value: 'Conversar e ficar em call dá **XP**: veja o seu com `/perfil` e o top com `/ranking-xp`. Quer uma call só sua? Entra em **➕ Criar call**.' },
+    { name: '🏆 Níveis e calls', value: 'Conversar e ficar em call dá **XP**: veja o seu com `/perfil` e o top com `/ranking-xp`.' + (cfg.createCallChannelId ? ' Quer uma call só sua? Entra em **➕ Criar call**.' : '') },
     { name: '📖 Perdido?', value: 'Digita `/ajuda` que eu te mostro todos os comandos.' + (cfg.memberCommandsChannelId ? ` Usa os comandos lá no <#${cfg.memberCommandsChannelId}>.` : '') },
-    { name: '📜 Regras rápidas', value: '• Sem desrespeito, spam ou divulgação\n• 3 advertências = **ban**\n• Não escreva no canal anti-raid 🚨 (expulsão automática)' },
+    { name: '📜 Regras rápidas', value: '• Sem desrespeito, spam ou divulgação\n• 3 advertências = **ban**' + (cfg.raidTrapChannelId ? '\n• Não escreva no canal anti-raid 🚨 (expulsão automática)' : '') },
     { name: '🛠️ Quem me criou', value: `Fui feito pelo ${creator} (kn). Qualquer ideia ou bug, chama ele!` },
   );
   return {
@@ -76,7 +76,7 @@ function staffCommandsMessage(guild) {
       .addFields(
         { name: '🛡️ Moderação', value: '`/upar` • `/rebaixar` • `/adv` (3ª = ban) • `/tirar-adv` • `/advertencias` • `/castigo` • `/limpar`' },
         { name: '🎫 Tickets e pontos', value: '`/fechar-ticket` • `/pontos` • `/ranking-pontos` • `/ajustar-pontos` (admins)' },
-        { name: '⚙️ Configuração (gerenciar servidor)', value: '`/setup` atualiza o servidor (`modo: Apagar TODOS` monta do zero) • `/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
+        { name: '⚙️ Configuração (gerenciar servidor)', value: '`/setup` atualiza o servidor (`modo: Escolher canais` cria só os que você marcar, `modo: Apagar TODOS` monta do zero) • `/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
         { name: '🏆 Níveis', value: '`/perfil` • `/ranking-xp`' },
         { name: '⚡ Outros', value: '`/ajuda` • `/sobre`' },
       ).setFooter(footer(guild))],
@@ -102,12 +102,62 @@ const LEVEL_COLORS = [0x57f287, 0x22d3ee, 0x5865f2, 0xa855f7, 0xf0b232];
 const RETIRED_CALLS = new Set(['Resenha', 'Casal 1', 'Casal 2', 'Casal 3', 'Jogando 1', 'Jogando 2', 'Jogando 3'].map(norm));
 
 /**
+ * Canais que dá para escolher um a um no `/setup modo: Escolher canais` (no máximo 25: limite do menu do Discord).
+ * `key` é o nome na configuração; mídia, memes e clipes não ficam nela e são achados pelo nome.
+ */
+const CATALOG = [
+  { key: 'raidTrapChannelId', name: 'não-escreva-aqui', emoji: '🚨', about: 'Armadilha anti-raid: quem escrever é expulso', category: '🚨 Anti-raid' },
+  { key: 'welcomeChannelId', name: 'boas-vindas', emoji: '👋', about: 'Mensagem para quem entra no servidor', category: '📥 Recepção' },
+  { key: 'formChannelId', name: 'entrada', emoji: '📋', about: 'Formulário de entrada (cria a análise junto)', category: '📥 Recepção' },
+  { key: 'goodbyeChannelId', name: 'volte-sempre', emoji: '🚪', about: 'Avisa quem saiu do servidor', category: '📥 Recepção' },
+  { key: 'ticketPanelChannelId', name: 'abrir-ticket', emoji: '🎫', about: 'Menu para pedir ajuda à equipe', category: '🎫 Atendimento' },
+  { key: 'reviewChannelId', name: 'análise-de-membros', emoji: '🔎', about: 'Onde a equipe aprova os formulários', category: '🛡️ Equipe' },
+  { key: 'commandsChannelId', name: 'comandos-staff', emoji: '🛠️', about: 'Comandos da equipe (só equipe e dono veem)', category: '🛡️ Equipe' },
+  { key: 'generalChannelId', name: 'geral', emoji: '💬', about: 'Bate-papo dos membros', category: '💬 Chat Geral' },
+  { key: 'memberCommandsChannelId', name: 'comandos🤖', emoji: '🤖', about: 'Para os membros usarem os comandos', category: '💬 Chat Geral' },
+  { key: 'updatesChannelId', name: 'novidades📢', emoji: '📢', about: 'Novidades do Randolinha (só leitura)', category: '💬 Chat Geral' },
+  { key: 'levelUpChannelId', name: 'subiu-de-nível🆙', emoji: '🆙', about: 'Avisa quem subiu de nível e cria os cargos ⭐', category: '💬 Chat Geral' },
+  { key: 'media', name: 'mídia📸', emoji: '📸', about: 'Fotos e vídeos, com reações automáticas', category: '📸 Mídia' },
+  { key: 'memes', name: 'memes😂', emoji: '😂', about: 'Memes, com reações automáticas', category: '📸 Mídia' },
+  { key: 'clips', name: 'clipes🎮', emoji: '🎮', about: 'Clipes de jogo, com reações automáticas', category: '📸 Mídia' },
+  { key: 'rankLogChannelId', name: 'ups-e-rebaixamentos', emoji: '📈', about: 'Anúncios do /upar e /rebaixar', category: '⚖️ Moderação' },
+  { key: 'warnLogChannelId', name: 'advertências', emoji: '⚠️', about: 'Registro das advertências (cria 1.adv e 2.adv)', category: '⚖️ Moderação' },
+  { key: 'banLogChannelId', name: 'banidos', emoji: '🔨', about: 'Registro de banidos e expulsos', category: '⚖️ Moderação' },
+  { key: 'pointsChannelId', name: 'ranking-de-pontos', emoji: '⭐', about: 'Ranking semanal da equipe', category: '⚖️ Moderação' },
+  { key: 'createCallChannelId', name: '➕ Criar call', emoji: '➕', about: 'Cada um cria a própria call', category: '🔊 Canais de Voz' },
+  { key: 'botVoiceChannelId', name: '⚡ Trabalhando', emoji: '⚡', about: 'Call onde o Randolinha fica 24/7', category: '🔊 Canais de Voz' },
+];
+
+/** Canais escolhidos que existem no catálogo, com os que eles precisam para funcionar. */
+function withDependencies(keys) {
+  const out = new Set(CATALOG.map((c) => c.key).filter((k) => keys.includes(k)));
+  if (out.has('formChannelId')) out.add('reviewChannelId'); // sem a análise, ninguém veria os formulários
+  return out;
+}
+
+/**
+ * Catálogo com `exists`: o Randolinha já usa esse canal aqui? Um canal de mesmo nome que ele ainda não usa
+ * continua na lista: ao ser escolhido, é reaproveitado em vez de duplicado.
+ */
+function catalogStatus(guild) {
+  const cfg = getConfig(guild.id);
+  const all = guild.channels.cache;
+  const byName = (c) => all.some((ch) => ch.type === ChannelType.GuildText && norm(ch.name) === norm(c.name) && norm(all.get(ch.parentId)?.name || '') === norm(c.category));
+  return CATALOG.map((c) => ({ ...c, exists: c.key in cfg ? all.has(cfg[c.key]) : byName(c) }));
+}
+
+/**
  * Monta o servidor.
  * - Modo atualizar (padrão): reaproveita o que já existe (sem duplicar), só ACRESCENTA as permissões que faltam
  *   e remove as calls que o setup não usa mais (RETIRED_CALLS).
  * - Modo limpar (clean: true): cria toda a estrutura nova e depois APAGA todos os canais que existiam antes.
+ * - Modo escolher (only: [chaves do CATALOG]): cria só esses canais, as categorias e os cargos que eles usam.
+ *   Não apaga, não reordena e não mexe nos outros canais do servidor.
  */
-async function runSetup(guild, { clean = false } = {}) {
+async function runSetup(guild, { clean = false, only: chosen = null } = {}) {
+  const only = chosen && withDependencies(chosen);
+  if (only && (clean || !only.size)) return { ok: false, message: '❌ Nenhum canal válido foi escolhido.' };
+  const want = (...keys) => !only || keys.some((k) => only.has(k));
   const missing = missingPermissions(guild);
   if (missing.length) return { ok: false, message: `Me falta permissão para fazer o setup: **${missing.join(', ')}**. Dê essas permissões ao meu cargo e tente de novo.` };
 
@@ -153,12 +203,19 @@ async function runSetup(guild, { clean = false } = {}) {
     log.push('➕ cargo @Equipe');
     return created.id;
   };
-  const memberRole = await grantedRole('member', {}, old.memberRoleId);
-  const staffRole = await staffRoleOf();
-  const warn1 = await grantedRole('warn1', { color: 0xf0b232 }, old.warn1RoleId);
-  const warn2 = await grantedRole('warn2', { color: 0xe67e22 }, old.warn2RoleId);
-  const levelRoleIds = {};
-  for (const [i, l] of LEVEL_ROLES.entries()) levelRoleIds[l] = await grantedRole(`lvl${l}`, { color: LEVEL_COLORS[i] }, old.levelRoleIds[l]);
+  // Escolhendo canais, só cria os cargos que eles usam; os outros ficam como já estavam na configuração.
+  const PUBLIC = ['raidTrapChannelId', 'welcomeChannelId', 'goodbyeChannelId'];
+  const STAFF_ONLY = ['ticketPanelChannelId', 'reviewChannelId', 'commandsChannelId'];
+  const usesStaff = !only || [...only].some((k) => !PUBLIC.includes(k));
+  const usesMember = !only || [...only].some((k) => ![...PUBLIC, ...STAFF_ONLY].includes(k));
+  const memberRole = usesMember ? await grantedRole('member', {}, old.memberRoleId) : old.memberRoleId;
+  const staffRole = usesStaff ? await staffRoleOf() : old.staffRoleId;
+  const warn1 = want('warnLogChannelId') ? await grantedRole('warn1', { color: 0xf0b232 }, old.warn1RoleId) : old.warn1RoleId;
+  const warn2 = want('warnLogChannelId') ? await grantedRole('warn2', { color: 0xe67e22 }, old.warn2RoleId) : old.warn2RoleId;
+  const levelRoleIds = { ...old.levelRoleIds };
+  if (want('levelUpChannelId')) {
+    for (const [i, l] of LEVEL_ROLES.entries()) levelRoleIds[l] = await grantedRole(`lvl${l}`, { color: LEVEL_COLORS[i] }, old.levelRoleIds[l]);
+  }
   // "Dono" = cargo mais alto da escada de níveis (se configurado); também vê o canal de comandos.
   const bossRole = old.rankRoleIds.filter((id) => guild.roles.cache.has(id)).at(-1);
 
@@ -204,7 +261,9 @@ async function runSetup(guild, { clean = false } = {}) {
         found = channels.find((c) => c && c.type === type && names.includes(norm(c.name)) && (type === CAT || c.parentId === (parent || null)));
       }
       if (found) {
-        await ensureAccess(found, overwrites);
+        // Escolhendo canais, a categoria que já existe não é alterada (pode ser do próprio servidor).
+        if (!only || type !== CAT) await ensureAccess(found, overwrites);
+        if (only && type !== CAT) log.push(`☑️ <#${found.id}> já existia`);
         return found.id;
       }
     }
@@ -214,6 +273,10 @@ async function runSetup(guild, { clean = false } = {}) {
     return created.id;
   };
   const parentOf = (id) => (id && channels.get(id)?.parentId) || undefined;
+  /** Canal do CATALOG: se não foi escolhido, devolve o que já está configurado (ou '') sem criar nem mexer. */
+  const pick = async (key, ...args) => (want(key) ? channel(...args) : (channels.has(old[key]) ? old[key] : ''));
+  /** Categoria: só cria se algum canal dela foi escolhido. */
+  const category = async (keys, ...args) => (want(...keys) ? channel(...args) : '');
 
   const publicRead = [ow(everyone, READ, NO_TALK)];
   const hidden = ow(everyone, [], [P.ViewChannel]);
@@ -223,65 +286,65 @@ async function runSetup(guild, { clean = false } = {}) {
   const modOw = [hidden, ow(memberRole, READ, NO_TALK), ow(staffRole, TALK)];
 
   // 1. Recepção
-  const recep = await channel('📥 Recepção', CAT, publicRead, null, { configuredId: parentOf(old.welcomeChannelId) });
-  const welcome = await channel('boas-vindas', T, publicRead, recep, { configuredId: old.welcomeChannelId });
-  const form = await channel('entrada', T, publicRead, recep, { configuredId: old.formChannelId });
-  const goodbye = await channel('volte-sempre', T, publicRead, recep, { configuredId: old.goodbyeChannelId });
+  const recep = await category(['welcomeChannelId', 'formChannelId', 'goodbyeChannelId'], '📥 Recepção', CAT, publicRead, null, { configuredId: parentOf(old.welcomeChannelId) });
+  const welcome = await pick('welcomeChannelId', 'boas-vindas', T, publicRead, recep, { configuredId: old.welcomeChannelId });
+  const form = await pick('formChannelId', 'entrada', T, publicRead, recep, { configuredId: old.formChannelId });
+  const goodbye = await pick('goodbyeChannelId', 'volte-sempre', T, publicRead, recep, { configuredId: old.goodbyeChannelId });
 
   // 2. Atendimento
-  const atend = await channel('🎫 Atendimento', CAT, [hidden], null, { configuredId: old.ticketCategoryId });
-  const ticketPanel = await channel('abrir-ticket', T, publicRead, atend, { configuredId: old.ticketPanelChannelId });
+  const atend = !want('ticketPanelChannelId') ? (channels.has(old.ticketCategoryId) ? old.ticketCategoryId : '') : await channel('🎫 Atendimento', CAT, [hidden], null, { configuredId: old.ticketCategoryId });
+  const ticketPanel = await pick('ticketPanelChannelId', 'abrir-ticket', T, publicRead, atend, { configuredId: old.ticketPanelChannelId });
 
   // 3. Equipe (com o canal de comandos: só equipe e dono)
-  const equipeCat = await channel('🛡️ Equipe', CAT, staffOnly, null, { configuredId: parentOf(old.reviewChannelId) });
-  const review = await channel('análise-de-membros', T, staffOnly, equipeCat, { configuredId: old.reviewChannelId });
+  const equipeCat = await category(['reviewChannelId', 'commandsChannelId'], '🛡️ Equipe', CAT, staffOnly, null, { configuredId: parentOf(old.reviewChannelId) });
+  const review = await pick('reviewChannelId', 'análise-de-membros', T, staffOnly, equipeCat, { configuredId: old.reviewChannelId });
   const cmdOw = [...staffOnly, ...(bossRole && bossRole !== staffRole ? [ow(bossRole, TALK)] : [])];
-  const commands = await channel('comandos-staff', T, cmdOw, equipeCat, { configuredId: old.commandsChannelId });
+  const commands = await pick('commandsChannelId', 'comandos-staff', T, cmdOw, equipeCat, { configuredId: old.commandsChannelId });
 
   // 4. Chat Geral
-  const chatCat = await channel('💬 Chat Geral', CAT, membersTalk, null, { configuredId: parentOf(old.generalChannelId) });
-  const general = await channel('geral', T, membersTalk, chatCat, { aliases: ['chat', 'chat-geral', 'general'], configuredId: old.generalChannelId });
-  const botCmds = await channel('comandos🤖', T, membersTalk, chatCat, { configuredId: old.memberCommandsChannelId, topic: '🤖 Use os comandos do Randolinha aqui: /perfil, /ranking-xp, /ajuda...' });
+  const chatCat = await category(['generalChannelId', 'memberCommandsChannelId', 'updatesChannelId', 'levelUpChannelId'], '💬 Chat Geral', CAT, membersTalk, null, { configuredId: parentOf(old.generalChannelId) });
+  const general = await pick('generalChannelId', 'geral', T, membersTalk, chatCat, { aliases: ['chat', 'chat-geral', 'general'], configuredId: old.generalChannelId });
+  const botCmds = await pick('memberCommandsChannelId', 'comandos🤖', T, membersTalk, chatCat, { configuredId: old.memberCommandsChannelId, topic: '🤖 Use os comandos do Randolinha aqui: /perfil, /ranking-xp, /ajuda...' });
   // Novidades do bot: membros e equipe só leem; escrevem só o bot e o dono (o dono do servidor ignora permissões).
   const readOnly = [hidden, ow(memberRole, READ, NO_TALK), ow(staffRole, READ, NO_TALK)];
-  const updates = await channel('novidades📢', T, readOnly, chatCat, { configuredId: old.updatesChannelId, topic: '📢 Novidades e atualizações do Randolinha ⚡' });
+  const updates = await pick('updatesChannelId', 'novidades📢', T, readOnly, chatCat, { configuredId: old.updatesChannelId, topic: '📢 Novidades e atualizações do Randolinha ⚡' });
   // Avisos de "subiu de nível" vão só para cá, para não encher o #geral.
-  const levelUps = await channel('subiu-de-nível🆙', T, readOnly, chatCat, { configuredId: old.levelUpChannelId, topic: '🆙 Quem sobe de nível aparece aqui. Veja o seu com /perfil!' });
+  const levelUps = await pick('levelUpChannelId', 'subiu-de-nível🆙', T, readOnly, chatCat, { configuredId: old.levelUpChannelId, topic: '🆙 Quem sobe de nível aparece aqui. Veja o seu com /perfil!' });
 
   // 5. Mídia (com reações automáticas)
-  const mediaCat = await channel('📸 Mídia', CAT, membersTalk);
-  const media = await channel('mídia📸', T, membersTalk, mediaCat, { rateLimitPerUser: SLOWMODE, topic: '📸 Fotos, vídeos e prints! Memes vão no #memes, clipes de jogo no #clipes.' });
-  const memes = await channel('memes😂', T, membersTalk, mediaCat, { rateLimitPerUser: SLOWMODE, topic: '😂 Memes, figurinhas e zoeira. Rir é obrigatório.' });
-  const clips = await channel('clipes🎮', T, membersTalk, mediaCat, { rateLimitPerUser: SLOWMODE, topic: '🎮 Clipes de jogo, jogadas insanas e highlights.' });
+  const mediaCat = await category(['media', 'memes', 'clips'], '📸 Mídia', CAT, membersTalk);
+  const media = await pick('media', 'mídia📸', T, membersTalk, mediaCat, { rateLimitPerUser: SLOWMODE, topic: '📸 Fotos, vídeos e prints! Memes vão no #memes, clipes de jogo no #clipes.' });
+  const memes = await pick('memes', 'memes😂', T, membersTalk, mediaCat, { rateLimitPerUser: SLOWMODE, topic: '😂 Memes, figurinhas e zoeira. Rir é obrigatório.' });
+  const clips = await pick('clips', 'clipes🎮', T, membersTalk, mediaCat, { rateLimitPerUser: SLOWMODE, topic: '🎮 Clipes de jogo, jogadas insanas e highlights.' });
 
   // 6. Moderação
-  const modCat = await channel('⚖️ Moderação', CAT, modOw, null, { configuredId: parentOf(old.banLogChannelId) });
-  const rankLog = await channel('ups-e-rebaixamentos', T, modOw, modCat, { configuredId: old.rankLogChannelId });
-  const warnLog = await channel('advertências', T, modOw, modCat, { configuredId: old.warnLogChannelId });
-  const banLog = await channel('banidos', T, modOw, modCat, { configuredId: old.banLogChannelId });
-  const pointsLog = await channel('ranking-de-pontos', T, modOw, modCat, { configuredId: old.pointsChannelId });
+  const modCat = await category(['rankLogChannelId', 'warnLogChannelId', 'banLogChannelId', 'pointsChannelId'], '⚖️ Moderação', CAT, modOw, null, { configuredId: parentOf(old.banLogChannelId) });
+  const rankLog = await pick('rankLogChannelId', 'ups-e-rebaixamentos', T, modOw, modCat, { configuredId: old.rankLogChannelId });
+  const warnLog = await pick('warnLogChannelId', 'advertências', T, modOw, modCat, { configuredId: old.warnLogChannelId });
+  const banLog = await pick('banLogChannelId', 'banidos', T, modOw, modCat, { configuredId: old.banLogChannelId });
+  const pointsLog = await pick('pointsChannelId', 'ranking-de-pontos', T, modOw, modCat, { configuredId: old.pointsChannelId });
 
   // 7. Canais de Voz
-  const voiceCat = await channel('🔊 Canais de Voz', CAT, membersVoice);
+  const voiceCat = await category(['createCallChannelId', 'botVoiceChannelId'], '🔊 Canais de Voz', CAT, membersVoice);
   // Quem entra aqui ganha uma call só sua (tempvoice.js).
   // Membros leem o chat dela para ver os botões de montar a call (mas não escrevem lá).
   const hubOw = (id) => ow(id, [...VOICE, P.ReadMessageHistory], [P.SendMessages]);
-  const createCall = await channel('➕ Criar call', V, [hidden, hubOw(memberRole), hubOw(staffRole)], voiceCat, { configuredId: old.createCallChannelId });
-  if (!me.permissions.has(P.MoveMembers)) warns.push('⚠️ Para as calls temporárias funcionarem, dê ao meu cargo a permissão **Mover membros**.');
+  const createCall = await pick('createCallChannelId', '➕ Criar call', V, [hidden, hubOw(memberRole), hubOw(staffRole)], voiceCat, { configuredId: old.createCallChannelId });
+  if (want('createCallChannelId') && !me.permissions.has(P.MoveMembers)) warns.push('⚠️ Para as calls temporárias funcionarem, dê ao meu cargo a permissão **Mover membros**.');
   // Call só do bot: todo mundo vê o Randolinha "trabalhando", mas ninguém entra.
   const lookOnly = (id) => ow(id, [P.ViewChannel], [P.Connect]);
-  const botVoice = await channel('⚡ Trabalhando', V, [hidden, lookOnly(memberRole), lookOnly(staffRole), ow(me.id, [...new Set([...botOw.allow, ...VOICE])])], voiceCat,
+  const botVoice = await pick('botVoiceChannelId', '⚡ Trabalhando', V, [hidden, lookOnly(memberRole), lookOnly(staffRole), ow(me.id, [...new Set([...botOw.allow, ...VOICE])])], voiceCat,
     { configuredId: old.botVoiceChannelId, userLimit: 1 });
 
   // 8. Anti-raid: canal aberto a todos de propósito (é uma armadilha).
-  const raidCat = await channel('🚨 Anti-raid', CAT, [], null, { aliases: ['ant-raid'], configuredId: parentOf(old.raidTrapChannelId) });
-  const raidTrap = await channel('não-escreva-aqui', T, [], raidCat, { configuredId: old.raidTrapChannelId, topic: '🚨 NÃO ESCREVA AQUI: quem mandar mensagem neste canal é expulso automaticamente.' });
+  const raidCat = await category(['raidTrapChannelId'], '🚨 Anti-raid', CAT, [], null, { aliases: ['ant-raid'], configuredId: parentOf(old.raidTrapChannelId) });
+  const raidTrap = await pick('raidTrapChannelId', 'não-escreva-aqui', T, [], raidCat, { configuredId: old.raidTrapChannelId, topic: '🚨 NÃO ESCREVA AQUI: quem mandar mensagem neste canal é expulso automaticamente.' });
 
   const ours = [...new Set([raidCat, recep, atend, equipeCat, chatCat, mediaCat, modCat, voiceCat])];
   const keep = new Set([levelUps, updates, botCmds, createCall, botVoice, welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
 
   // Modo atualizar: tira as calls antigas do setup (Resenha, Casal, Jogando).
-  if (!clean) {
+  if (!clean && !only) {
     // Só apaga se foi o setup que criou (ele sempre deixa uma permissão para o próprio bot): nunca uma call do servidor.
     const madeBySetup = (c) => c.permissionOverwrites.cache.has(me.id);
     for (const c of [...channels.values()].filter((c) => c && c.type === V && c.parentId === voiceCat && RETIRED_CALLS.has(norm(c.name)) && madeBySetup(c))) {
@@ -304,13 +367,17 @@ async function runSetup(guild, { clean = false } = {}) {
     if (protectedIds.size) warns.push('ℹ️ Os canais de regras/avisos da Comunidade não podem ser apagados pelo Discord e foram mantidos.');
   }
 
-  // Ordem das categorias (as outras categorias do servidor ficam depois).
-  const others = [...channels.values()].filter((c) => c && c.type === CAT && !ours.includes(c.id)).sort((a, b) => a.rawPosition - b.rawPosition).map((c) => c.id);
-  await guild.channels.setPositions([...ours, ...others].map((id, position) => ({ channel: id, position })))
-    .catch((e) => warns.push(`⚠️ não consegui ordenar as categorias: ${e.message}`));
+  // Ordem das categorias (as outras categorias do servidor ficam depois). Escolhendo canais, a ordem do servidor
+  // não muda: só a Anti-raid, se acabou de ser criada, vai para o topo.
+  const first = only ? [raidCat].filter((id) => id && !before.has(id)) : ours;
+  const others = [...channels.values()].filter((c) => c && c.type === CAT && !first.includes(c.id)).sort((a, b) => a.rawPosition - b.rawPosition).map((c) => c.id);
+  if (first.length) {
+    await guild.channels.setPositions([...first, ...others].map((id, position) => ({ channel: id, position })))
+      .catch((e) => warns.push(`⚠️ não consegui ordenar as categorias: ${e.message}`));
+  }
 
   const autoReact = clean ? {} : { ...old.autoReact };
-  for (const [id, list] of [[media, ['🔥', '😍']], [memes, ['😂', '💀']], [clips, ['🔥', '🐐']]]) if (!autoReact[id]) autoReact[id] = list;
+  for (const [id, list] of [[media, ['🔥', '😍']], [memes, ['😂', '💀']], [clips, ['🔥', '🐐']]]) if (id && !autoReact[id]) autoReact[id] = list;
   for (const id of Object.keys(autoReact)) if (!channels.has(id)) delete autoReact[id]; // canais que não existem mais
 
   setConfig(guild.id, {
@@ -342,6 +409,9 @@ async function runSetup(guild, { clean = false } = {}) {
   const cfg = getConfig(guild.id);
   const creator = await creatorMention(guild);
 
+  // O #geral pode não existir quando a pessoa escolhe os canais.
+  const chat = general ? `<#${general}>` : 'chat geral';
+
   // Painéis e textos (só publica se o Randolinha ainda não tiver mensagem no canal).
   const posts = [
     [form, formPanelMessage, 'painel do formulário'],
@@ -349,7 +419,7 @@ async function runSetup(guild, { clean = false } = {}) {
     [commands, staffCommandsMessage, 'lista de comandos da equipe', true],
     [general, (g) => generalMessage(g, cfg, creator), 'boas-vindas do #geral', true],
     [botCmds, simpleEmbed(0x22d3ee, '🤖 Canal de comandos', [
-      `Aqui é o lugar de usar meus comandos, pra não poluir o <#${general}>! ⚡`,
+      `Aqui é o lugar de usar meus comandos, pra não poluir o ${chat}! ⚡`,
       '',
       '🏆 `/perfil` • seu nível, XP e tempo em call',
       '📊 `/ranking-xp` • quem tem mais XP no servidor',
@@ -364,21 +434,25 @@ async function runSetup(guild, { clean = false } = {}) {
       '',
       '• Só eu e o dono do servidor escrevemos aqui',
       '• Ativa as notificações do canal pra não perder nada 🔔',
-      `• Dúvidas sobre as novidades? Manda no <#${general}>`,
+      `• Dúvidas sobre as novidades? Manda no ${chat}`,
     ].join('\n')), 'guia do canal de novidades', true],
     [levelUps, simpleEmbed(0x57f287, '🆙 Subiu de nível', [
       'Toda vez que alguém sobe de nível eu aviso aqui! ⚡',
       '',
       '🏆 Conversar e ficar em call com a galera dá **XP**',
       '⭐ Nos níveis **5, 10, 20, 30 e 50** você ganha um cargo',
-      `📊 Veja o seu nível com \`/perfil\` lá no <#${botCmds}>`,
+      `📊 Veja o seu nível com \`/perfil\`${botCmds ? ` lá no <#${botCmds}>` : ''}`,
     ].join('\n')), 'guia do canal de níveis', true],
-    [media, simpleEmbed(0xa855f7, '📸 Canal de mídia', `Aqui é o lugar das **fotos, vídeos, memes, prints e clipes**! ⚡\n\n${RULES_MEDIA}\n• Bate-papo vai lá no <#${general}>`), 'regras do #mídia', true],
-    [memes, simpleEmbed(0xf0b232, '😂 Canal de memes', `Solta os **memes, figurinhas e zoeiras** aqui! ⚡\n\n• Zoeira sim, ofensa não\n${RULES_MEDIA}\n• Bate-papo vai lá no <#${general}>`), 'regras do #memes', true],
-    [clips, simpleEmbed(0x22d3ee, '🎮 Canal de clipes', `Mostra aqui teus **clipes de jogo, jogadas insanas e highlights**! ⚡\n\n• Vídeo grande? Manda link (YouTube, Medal, Twitch…)\n${RULES_MEDIA}\n• Conversa longa vai no <#${general}>`), 'regras do #clipes', true],
+    [media, simpleEmbed(0xa855f7, '📸 Canal de mídia', `Aqui é o lugar das **fotos, vídeos, memes, prints e clipes**! ⚡\n\n${RULES_MEDIA}\n• Bate-papo vai lá no ${chat}`), 'regras do #mídia', true],
+    [memes, simpleEmbed(0xf0b232, '😂 Canal de memes', `Solta os **memes, figurinhas e zoeiras** aqui! ⚡\n\n• Zoeira sim, ofensa não\n${RULES_MEDIA}\n• Bate-papo vai lá no ${chat}`), 'regras do #memes', true],
+    [clips, simpleEmbed(0x22d3ee, '🎮 Canal de clipes', `Mostra aqui teus **clipes de jogo, jogadas insanas e highlights**! ⚡\n\n• Vídeo grande? Manda link (YouTube, Medal, Twitch…)\n${RULES_MEDIA}\n• Conversa longa vai no ${chat}`), 'regras do #clipes', true],
     [raidTrap, trapWarningMessage, 'aviso anti-raid', true],
   ];
+  // Escolhendo canais, só publica nos escolhidos.
+  const picked = new Set(Object.entries({ formChannelId: form, ticketPanelChannelId: ticketPanel, commandsChannelId: commands, generalChannelId: general, memberCommandsChannelId: botCmds, updatesChannelId: updates, levelUpChannelId: levelUps, media, memes, clips, raidTrapChannelId: raidTrap })
+    .filter(([key]) => want(key)).map(([, id]) => id));
   for (const [id, build, label, pin] of posts) {
+    if (!id || !picked.has(id)) continue;
     const ch = await guild.channels.fetch(id).catch(() => null);
     if (!ch?.isTextBased()) continue;
     // Últimas mensagens + fixadas: em canal movimentado a mensagem do setup já saiu das 10 últimas.
@@ -401,6 +475,12 @@ async function runSetup(guild, { clean = false } = {}) {
     log.push(`📌 ${label} publicado`);
   }
 
+  if (only) {
+    if (usesMember) warns.push(`👀 Parte desses canais só aparece para quem tem o cargo <@&${memberRole}>.${form ? ` Quem for aprovado em <#${form}> ganha ele sozinho.` : ''} Para quem já está no servidor, dê o cargo em Configurações do servidor > Cargos.`);
+    if (want('rankLogChannelId') && !cfg.rankRoleIds.length) warns.push('ℹ️ Para usar **/upar** e **/rebaixar**, defina os níveis de cargo com `/configurar niveis`.');
+    return { ok: true, commandsChannelId: commands, message: `✅ **Canais prontos!**\n${log.join('\n')}${warns.length ? `\n\n${warns.join('\n')}` : ''}\n\n➕ Quer mais algum? Use \`/setup modo: Escolher canais\` de novo.` };
+  }
+
   const tips = [];
   if (guild.roles.everyone.permissions.has(P.MentionEveryone)) {
     tips.push('⚠️ Qualquer pessoa do servidor pode marcar **@everyone** (permissão do @everyone). Recomendo tirar em Configurações do servidor > Cargos > @everyone.');
@@ -417,4 +497,4 @@ async function runSetup(guild, { clean = false } = {}) {
   };
 }
 
-module.exports = { runSetup, missingPermissions, REQUIRED_PERMISSIONS };
+module.exports = { runSetup, missingPermissions, REQUIRED_PERMISSIONS, CATALOG, catalogStatus, withDependencies };
