@@ -511,8 +511,8 @@ function helpEmbed(guild) {
     .addFields(
       { name: '━━━━ 👋 PARA TODO MUNDO ━━━━', value: '​' },
       { name: '📥 Entrar no servidor', value: `Clique no botão do canal ${ch(cfg.formChannelId, 'entrada')} e preencha o formulário. A equipe aprova e você libera o chat, a mídia e as calls.` },
-      { name: '🏆 Níveis', value: 'Conversar e ficar em call com a galera dá **XP**.\n`/perfil` mostra seu nível (ou o de alguém) • `/ranking-xp` mostra o top 10.\nNos níveis **5, 10, 20, 30 e 50** você ganha um cargo ⭐.' },
-      { name: '🔊 Calls', value: 'Entre em **➕ Criar call** e ganhe uma call só sua. Você pode mudar o nome e o limite dela, e ela some quando todo mundo sai.' },
+      { name: '🏆 Níveis', value: 'Conversar e ficar em call com a galera dá **XP**.\n`/perfil` mostra seu nível (ou o de alguém) • `/ranking-xp` mostra o top 10.\nNos níveis **5, 10, 20, 30 e 50** você ganha um cargo ⭐.' + (cfg.levelUpChannelId && guild.channels.cache.has(cfg.levelUpChannelId) ? ` Quem sobe de nível aparece no <#${cfg.levelUpChannelId}>.` : '') },
+      { name: '🔊 Calls', value: 'Entre em **➕ Criar call**, escolha o **nome** e **quantas pessoas** podem entrar (ou crie rápido) e ganhe uma call só sua. Ela some quando todo mundo sai.' },
       { name: '🎫 Precisa de ajuda?', value: `Abra um ticket no canal ${ch(cfg.ticketPanelChannelId, 'abrir-ticket')} que a equipe te atende.` },
       { name: '⚡ Outros', value: '`/ajuda` esta lista • `/sobre` quem sou eu e quem me criou' + (cfg.memberCommandsChannelId && guild.channels.cache.has(cfg.memberCommandsChannelId) ? `\nUse os comandos no <#${cfg.memberCommandsChannelId}>.` : '') },
       { name: '━━━━ 🛡️ EQUIPE ━━━━', value: '​' },
