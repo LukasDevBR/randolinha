@@ -517,7 +517,7 @@ function helpEmbed(guild) {
       { name: '⚡ Outros', value: '`/ajuda` esta lista • `/sobre` quem sou eu e quem me criou' + (cfg.memberCommandsChannelId && guild.channels.cache.has(cfg.memberCommandsChannelId) ? `\nUse os comandos no <#${cfg.memberCommandsChannelId}>.` : '') },
       { name: '━━━━ 🛡️ EQUIPE ━━━━', value: '​' },
       { name: '🛡️ Moderação', value: '`/adv` dá advertência (a 3ª = ban) • `/tirar-adv` • `/advertencias`\n`/castigo` deixa sem falar • `/limpar` apaga mensagens\n`/upar` • `/rebaixar` sobem ou descem o cargo' },
-      { name: '🎫 Tickets e pontos', value: 'Botão **Reivindicar** no ticket (+pontos) • `/fechar-ticket`\n`/pontos` • `/ranking-pontos` • `/ajustar-pontos` (admins). Os pontos zeram toda segunda 00:00.' },
+      { name: '🎫 Tickets e pontos', value: 'Botão **Reivindicar** no ticket (+pontos): administradores, equipe e cargos dos níveis • `/fechar-ticket`\n`/pontos` • `/ranking-pontos` • `/ajustar-pontos` (admins). Os pontos zeram toda segunda 00:00.' },
       { name: '━━━━ ⚙️ ADMINISTRAÇÃO ━━━━', value: '​' },
       { name: '⚙️ Montar o servidor', value: '`/setup` cria e **atualiza** tudo sozinho.\n`/setup modo: Escolher canais` cria só os canais que você marcar.\n`/setup modo: Apagar TODOS` apaga os canais e monta do zero (só o dono).' },
       { name: '🔧 Ajustes', value: '`/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },

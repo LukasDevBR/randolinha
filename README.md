@@ -18,7 +18,7 @@ Bot de Discord em português que cuida da entrada de membros, dos tickets e da m
 
 **Entrada.** Quem chega preenche um formulário com nome, idade, interesse e como pretende contribuir. A equipe aprova ou recusa por botão. O aprovado recebe o cargo de membro e o apelido que informou; o recusado recebe o motivo no privado. Quem está abaixo da idade mínima (16 por padrão) é recusado na hora. Se um membro aprovado sair e voltar, o cargo volta junto.
 
-**Tickets.** O membro abre um canal privado de ajuda, compras ou outros assuntos. O primeiro da escada de cargos que clicar em Reivindicar assume, e o canal fica visível só para os dois, para o cargo mais alto da escada e para os administradores. A conversa é salva no fechamento.
+**Tickets.** O membro abre um canal privado de ajuda, compras ou outros assuntos. O primeiro da equipe, da escada de cargos ou administrador que clicar em Reivindicar assume, e o canal fica visível só para os dois, para o cargo mais alto da escada e para os administradores. A conversa é salva no fechamento.
 
 **Pontos da equipe.** Cada ticket reivindicado vale 10 pontos, com meta de 100 por semana (os dois valores são configuráveis). Toda segunda-feira, à meia-noite de Brasília, o ranking é publicado e zerado. A mesma dupla só pontua uma vez a cada 12 horas.
 

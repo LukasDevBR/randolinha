@@ -132,10 +132,14 @@ function ticketButtons(ticket) {
   );
 }
 
-/** Quem pode reivindicar: quem tem algum cargo da escada (Recrutador teste, Recrutador, Gerente, Dono). */
+/** Cargos que podem reivindicar: a equipe e os níveis configurados (administradores podem sempre). */
+function claimRoleIds(guild) {
+  const cfg = getConfig(guild.id);
+  return [...new Set([cfg.staffRoleId, ...cfg.rankRoleIds])].filter((id) => guild.roles.cache.has(id));
+}
+
 function canClaim(member) {
-  const ladder = getConfig(member.guild.id).rankRoleIds;
-  return ladder.some((id) => member.roles.cache.has(id));
+  return member.permissions.has(PermissionFlagsBits.Administrator) || claimRoleIds(member.guild).some((id) => member.roles.cache.has(id));
 }
 
 /**
@@ -149,7 +153,11 @@ async function claimTicket(interaction, ticketId) {
   if (!ticket || ticket.status !== 'aberto' || ticket.channelId !== interaction.channelId) return interaction.reply({ content: 'Este ticket não está mais aberto.', flags: MessageFlags.Ephemeral });
   if (ticket.claimedBy) return interaction.reply({ content: `Este ticket já foi reivindicado por **${ticket.claimedBy.name}**.`, flags: MessageFlags.Ephemeral });
   if (!canClaim(interaction.member)) {
-    return interaction.reply({ content: '🚫 Só Recrutador teste, Recrutador, Gerente e Dono podem reivindicar tickets.', flags: MessageFlags.Ephemeral });
+    const roles = claimRoleIds(interaction.guild).map((id) => `<@&${id}>`);
+    const who = roles.length
+      ? `Só administradores e quem tem um destes cargos podem reivindicar tickets: ${roles.join(', ')}.`
+      : 'Só administradores podem reivindicar tickets aqui. Para liberar a equipe, um administrador usa `/configurar cargos equipe`.';
+    return interaction.reply({ content: `🚫 ${who}`, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
   }
   if (ticket.userId === interaction.user.id) return interaction.reply({ content: '🚫 Você não pode reivindicar o seu próprio ticket.', flags: MessageFlags.Ephemeral });
 
