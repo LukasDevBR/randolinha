@@ -3,7 +3,7 @@ const db = require('./db');
 const BOT_NAME = 'Randolinha';
 const OWNER_TAG = '@tio_rafas'; // dono/criador do Randolinha
 const HOME_SERVER_NAME = 'Proibido Randolas'; // servidor de origem
-// Página com os Termos de Uso e a Política de Privacidade (precisa estar compartilhada como pública).
+// Pasta com TERMOS.md e PRIVACIDADE.md (o repositório precisa continuar público).
 const LEGAL_URL = 'https://github.com/LukasDevBR/randolinha/blob/main/docs';
 
 // Textos padrão (editáveis no painel web e no /configurar texto).
