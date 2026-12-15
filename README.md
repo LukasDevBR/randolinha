@@ -78,6 +78,12 @@ Coloque o token do bot em `DISCORD_TOKEN`, no arquivo `.env`, e ligue com `npm s
 
 Há também um painel web com formulários, tickets e pontos do servidor principal. Para usá-lo, preencha `GUILD_ID`, `ADMIN_PASSWORD` e `SESSION_SECRET` e abra <http://localhost:8080>. Por padrão ele só aceita conexões do próprio computador.
 
+![Painel web com dois formulários de entrada pendentes e os botões de aprovar e recusar](assets/painel-formularios.png)
+
+![Painel web com o ranking de pontos da semana e a barra da meta](assets/painel-pontos.png)
+
+Os nomes nas imagens são de exemplo.
+
 Para deixar o bot ligado num servidor Linux com systemd, use `sudo bash deploy/instalar.sh`.
 
 ## Código
