@@ -20,12 +20,19 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.primeira.outputs.page_url || steps.segunda.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - id: deployment
+      # O GitHub às vezes ainda não registrou o pacote quando o deploy procura por ele: espera e tenta de novo.
+      - id: primeira
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - if: steps.primeira.outcome == 'failure'
+        run: sleep 30
+      - id: segunda
+        if: steps.primeira.outcome == 'failure'
         uses: actions/deploy-pages@v4
