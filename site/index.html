@@ -61,6 +61,20 @@
   .top nav a:hover { color: var(--text); }
   .top .btn { min-height: 42px; padding: 0 18px; font-size: 15px; white-space: nowrap; }
 
+  /* Natal: só aparece de 1º de dezembro a 6 de janeiro (classe .natal no <html>, posta pelo script) */
+  .name { position: relative; }
+  .hat { display: none; position: absolute; right: -11px; top: -17px; width: 30px; height: 26px; transform: rotate(16deg); pointer-events: none; }
+  .natal .hat { display: block; }
+  .lights { display: none; position: absolute; left: 0; right: 0; top: 72px; height: 130px; overflow: hidden; pointer-events: none; z-index: 1; }
+  .natal .lights { display: block; }
+  .natal .hero { padding-top: 132px; }
+  .strand { position: absolute; top: 0; width: 2px; background: #2c5a3a; border-radius: 0 0 2px 2px; transform-origin: 50% 0; }
+  .bulb { position: absolute; left: -3px; width: 8px; height: 11px; border-radius: 50% 50% 45% 45%; background: var(--c); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--c) 70%, transparent); animation: twinkle 2.8s ease-in-out infinite; }
+  .bulb::before { content: ""; position: absolute; left: 2px; top: -3px; width: 4px; height: 4px; border-radius: 1px; background: #4a6b55; }
+  @keyframes twinkle { 50% { opacity: .45; box-shadow: 0 0 4px 0 color-mix(in srgb, var(--c) 40%, transparent); } }
+  .snow { display: none; position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+  .natal .snow { display: block; }
+
   /* abertura */
   .hero { padding: 72px 0 96px; }
   .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 470px); gap: 64px; align-items: center; }
@@ -135,6 +149,8 @@
     .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .top nav { display: none; }
     .top .btn { margin-left: auto; }
+    .lights { height: 110px; }
+    .natal .hero { padding-top: 112px; }
   }
   @media (max-width: 600px) {
     body { font-size: 16px; }
@@ -151,6 +167,7 @@
     footer .copy { margin-left: 0; }
   }
   @media (max-width: 380px) { .top .btn { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .snow { display: none !important; } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 </style>
 </head>
@@ -161,7 +178,7 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="#"><svg style="color:var(--bolt)"><use href="#bolt"/></svg>Randolinha</a>
+    <a class="logo" href="#"><svg style="color:var(--bolt)"><use href="#bolt"/></svg><span class="name">Randolinha<svg class="hat" viewBox="0 0 30 26" aria-hidden="true"><path d="M3 20 C6 9 13 2 22 3 C26 4 27 9 26 13 C24 10 20 9 17 11 C13 13 12 17 12 20 Z" fill="#e63946"/><rect x="1" y="18" width="16" height="6" rx="3" fill="#f4f4f8"/><circle cx="26" cy="14" r="3.6" fill="#f4f4f8"/></svg></span></a>
     <nav aria-label="Seções">
       <a href="#recursos">Recursos</a>
       <a href="#novidades">Novidades</a>
@@ -170,6 +187,9 @@
     <a class="btn btn--main" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor</a>
   </div>
 </header>
+
+<canvas class="snow" aria-hidden="true"></canvas>
+<div class="lights" aria-hidden="true"></div>
 
 <main>
   <div class="hero">
@@ -286,9 +306,96 @@
       el.hidden = false;
     }).catch(() => {});
 
-  // borda do topo só depois de rolar
+  // borda do topo só depois de rolar; as luzes de Natal somem enquanto a página desce
   const bar = document.querySelector('.top');
-  addEventListener('scroll', () => bar.classList.toggle('is-scrolled', scrollY > 8), { passive: true });
+  const lights = document.querySelector('.lights');
+  addEventListener('scroll', () => {
+    bar.classList.toggle('is-scrolled', scrollY > 8);
+    lights.style.opacity = Math.max(0, 1 - scrollY / 160);
+  }, { passive: true });
+
+  // ===== Natal (1º de dezembro a 6 de janeiro) =====
+  const hoje = new Date();
+  if (hoje.getMonth() === 11 || (hoje.getMonth() === 0 && hoje.getDate() <= 6)) {
+    document.documentElement.classList.add('natal');
+    const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cores = ['#ff4d5e', '#ffd23f', '#3ddc97', '#7aa2ff', '#ff9f43'];
+
+    // luzes penduradas: um fio a cada ~38px, de tamanhos variados, com lâmpadas piscando
+    const fios = [];
+    const montarLuzes = () => {
+      lights.textContent = '';
+      fios.length = 0;
+      const passo = innerWidth < 600 ? 30 : 38;
+      const max = lights.clientHeight - 14;
+      for (let x = passo / 2, i = 0; x < innerWidth; x += passo, i++) {
+        const fio = document.createElement('div');
+        const alto = Math.round(max * (0.35 + 0.65 * Math.abs(Math.sin(i * 1.7 + 0.6))));
+        fio.className = 'strand';
+        fio.style.left = x + 'px';
+        fio.style.height = alto + 'px';
+        for (let y = 14, k = 0; y < alto; y += 26, k++) {
+          const b = document.createElement('i');
+          b.className = 'bulb';
+          b.style.top = y + 'px';
+          b.style.setProperty('--c', cores[(i + k * 2) % cores.length]);
+          b.style.animationDelay = (-((i * 7 + k * 3) % 28) / 10) + 's';
+          fio.append(b);
+        }
+        lights.append(fio);
+        fios.push({ el: fio, x });
+      }
+    };
+    montarLuzes();
+    addEventListener('resize', montarLuzes);
+
+    // o mouse (ou o dedo) passa pelas luzes e elas balançam
+    if (!calmo) addEventListener('pointermove', (e) => {
+      const caixa = lights.getBoundingClientRect();
+      if (e.clientY < caixa.top || e.clientY > caixa.bottom) return;
+      for (const f of fios) {
+        if (Math.abs(f.x - e.clientX) > 22 || f.el.getAnimations().length) continue;
+        const a = Math.max(-14, Math.min(14, (e.movementX || 4) * 1.5)) || 8;
+        f.el.animate([
+          { transform: 'rotate(0)' }, { transform: `rotate(${-a}deg)` }, { transform: `rotate(${a * 0.55}deg)` },
+          { transform: `rotate(${-a * 0.25}deg)` }, { transform: 'rotate(0)' },
+        ], { duration: 1600, easing: 'ease-out' });
+      }
+    });
+
+    // neve caindo no fundo
+    const tela = document.querySelector('.snow');
+    if (!calmo) {
+      const ctx = tela.getContext('2d');
+      let flocos = [];
+      const ajustar = () => {
+        tela.width = innerWidth * devicePixelRatio;
+        tela.height = innerHeight * devicePixelRatio;
+        ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+        flocos = Array.from({ length: Math.min(90, Math.round(innerWidth / 16)) }, () => ({
+          x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+          r: 1 + Math.random() * 2.2, v: 0.3 + Math.random() * 0.8, fase: Math.random() * 6.3,
+        }));
+      };
+      ajustar();
+      addEventListener('resize', ajustar);
+      const cair = () => {
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        ctx.fillStyle = 'rgb(237 240 248 / .7)';
+        for (const f of flocos) {
+          f.y += f.v;
+          f.fase += 0.01;
+          f.x += Math.sin(f.fase) * 0.35;
+          if (f.y > innerHeight + 4) { f.y = -4; f.x = Math.random() * innerWidth; }
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, 6.3);
+          ctx.fill();
+        }
+        requestAnimationFrame(cair);
+      };
+      cair();
+    }
+  }
 
   // Status: status.json manda quando diz offline ou manutencao (com o motivo); senão vale o sinal de vida
   // que o bot grava num Gist a cada 2 minutos (src/heartbeat.js). Sinal com mais de 6 minutos = offline.
