@@ -484,16 +484,36 @@
 </footer>
 
 <script>
-  // status.json: online, offline ou manutencao (o motivo aparece quando não está online)
-  fetch('status.json', { cache: 'no-store' }).then((r) => r.json()).then((s) => {
-    if (!s || !s.status) return;
-    const el = document.getElementById('status');
-    const text = { online: 'O Randolinha está online', offline: 'O Randolinha está offline', manutencao: 'O Randolinha está em manutenção' }[s.status];
-    if (!text) return;
-    el.classList.add('is-' + s.status);
-    el.querySelector('span').textContent = s.status === 'online' ? text : text + (s.motivo ? ': ' + s.motivo : '.');
-    el.hidden = false;
-  }).catch(() => {});
+  // Status: status.json manda quando diz offline ou manutencao (com o motivo); senão vale o sinal de vida
+  // que o bot grava num Gist a cada 2 minutos (src/heartbeat.js). Sinal com mais de 6 minutos = offline.
+  const GIST_ID = '';
+  const statusEl = document.getElementById('status');
+  const show = (kind, text) => {
+    statusEl.className = 'hero-notice status-note is-' + kind;
+    statusEl.querySelector('span').textContent = text;
+    statusEl.hidden = false;
+  };
+  const hora = (iso) => {
+    const d = new Date(iso), hoje = d.toDateString() === new Date().toDateString();
+    return d.toLocaleString('pt-BR', hoje ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  };
+  async function checkStatus() {
+    const manual = await fetch('status.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({}));
+    if (manual.status === 'offline' || manual.status === 'manutencao') {
+      const text = manual.status === 'offline' ? 'O Randolinha está offline' : 'O Randolinha está em manutenção';
+      return show(manual.status, text + (manual.motivo ? ': ' + manual.motivo : '.'));
+    }
+    if (!GIST_ID) return manual.status === 'online' && show('online', 'O Randolinha está online');
+    const gist = await fetch('https://api.github.com/gists/' + GIST_ID, { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).catch(() => null);
+    const file = gist && gist.files && gist.files['randolinha-status.json'];
+    if (!file) return; // sem resposta do GitHub: melhor não dizer nada do que dizer errado
+    const beat = JSON.parse(file.content);
+    const age = Date.now() - new Date(beat.atualizado).getTime();
+    if (beat.online && age < 6 * 60 * 1000) return show('online', 'O Randolinha está online');
+    show('offline', beat.online ? 'O Randolinha está offline. Último sinal: ' + hora(beat.atualizado) + '.' : 'O Randolinha está offline. Desligado às ' + hora(beat.atualizado) + '.');
+  }
+  checkStatus();
+  setInterval(checkStatus, 2 * 60 * 1000);
 </script>
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>

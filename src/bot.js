@@ -27,6 +27,7 @@ const points = require('./points');
 const antiraid = require('./antiraid');
 const autoreact = require('./autoreact');
 const voicekeeper = require('./voicekeeper');
+const heartbeat = require('./heartbeat');
 const levels = require('./levels');
 const tempvoice = require('./tempvoice');
 const { runSetup, REQUIRED_PERMISSIONS, catalogStatus } = require('./setup');
@@ -212,6 +213,7 @@ client.once(Events.ClientReady, async (c) => {
   points.startWeeklyReset(c);
   voicekeeper.start(c);
   levels.start(c);
+  heartbeat.start(c);
   await tempvoice.sweep(c).catch((e) => console.warn('[calls] limpeza:', e.message));
 });
 

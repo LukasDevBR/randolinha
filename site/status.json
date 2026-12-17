@@ -1,5 +1,5 @@
 {
   "status": "online",
   "motivo": "",
-  "_como_usar": "status: online, offline ou manutencao. Em offline ou manutencao, o site mostra um aviso no topo com o motivo."
+  "_como_usar": "online = automático (o site confere o sinal de vida do bot). offline ou manutencao = o site mostra esse aviso com o motivo, mesmo com o bot ligado."
 }
