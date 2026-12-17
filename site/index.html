@@ -65,13 +65,9 @@
   .name { position: relative; }
   .hat { display: none; position: absolute; right: -11px; top: -17px; width: 30px; height: 26px; transform: rotate(16deg); pointer-events: none; }
   .natal .hat { display: block; }
-  .lights { display: none; position: absolute; left: 0; right: 0; top: 72px; height: 130px; overflow: hidden; pointer-events: none; z-index: 1; }
+  .lights { display: none; position: absolute; left: 0; top: 72px; width: 100%; height: 130px; pointer-events: none; z-index: 1; }
   .natal .lights { display: block; }
   .natal .hero { padding-top: 132px; }
-  .strand { position: absolute; top: 0; width: 2px; background: #2c5a3a; border-radius: 0 0 2px 2px; transform-origin: 50% 0; }
-  .bulb { position: absolute; left: -3px; width: 8px; height: 11px; border-radius: 50% 50% 45% 45%; background: var(--c); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--c) 70%, transparent); animation: twinkle 2.8s ease-in-out infinite; }
-  .bulb::before { content: ""; position: absolute; left: 2px; top: -3px; width: 4px; height: 4px; border-radius: 1px; background: #4a6b55; }
-  @keyframes twinkle { 50% { opacity: .45; box-shadow: 0 0 4px 0 color-mix(in srgb, var(--c) 40%, transparent); } }
   .snow { display: none; position: fixed; inset: 0; z-index: 5; pointer-events: none; }
   .natal .snow { display: block; }
 
@@ -189,7 +185,7 @@
 </header>
 
 <canvas class="snow" aria-hidden="true"></canvas>
-<div class="lights" aria-hidden="true"></div>
+<canvas class="lights" aria-hidden="true"></canvas>
 
 <main>
   <div class="hero">
@@ -321,61 +317,106 @@
     const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const cores = ['#ff4d5e', '#ffd23f', '#3ddc97', '#7aa2ff', '#ff9f43'];
 
-    // luzes penduradas: um fio a cada ~38px, de tamanhos variados, com lâmpadas piscando
-    const fios = [];
+    // luzes penduradas: cada fio é uma corda (pontos ligados por distância fixa, com gravidade),
+    // então ele curva e balança como um fio de verdade quando o mouse ou o dedo passa.
+    const lc = lights.getContext('2d');
+    let fios = [], larg = 0, alt = 0;
+    const SEG = 7; // distância entre os pontos do fio
     const montarLuzes = () => {
-      lights.textContent = '';
-      fios.length = 0;
-      const passo = innerWidth < 600 ? 30 : 38;
-      const max = lights.clientHeight - 14;
-      for (let x = passo / 2, i = 0; x < innerWidth; x += passo, i++) {
-        const fio = document.createElement('div');
-        const alto = Math.round(max * (0.35 + 0.65 * Math.abs(Math.sin(i * 1.7 + 0.6))));
-        fio.className = 'strand';
-        fio.style.left = x + 'px';
-        fio.style.height = alto + 'px';
-        for (let y = 14, k = 0; y < alto; y += 26, k++) {
-          const b = document.createElement('i');
-          b.className = 'bulb';
-          b.style.top = y + 'px';
-          b.style.setProperty('--c', cores[(i + k * 2) % cores.length]);
-          b.style.animationDelay = (-((i * 7 + k * 3) % 28) / 10) + 's';
-          fio.append(b);
-        }
-        lights.append(fio);
-        fios.push({ el: fio, x });
+      larg = lights.clientWidth; alt = lights.clientHeight;
+      lights.width = larg * devicePixelRatio; lights.height = alt * devicePixelRatio;
+      lc.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+      const passo = larg < 600 ? 30 : 38;
+      fios = [];
+      for (let x = passo / 2, i = 0; x < larg; x += passo, i++) {
+        const tam = (alt - 16) * (0.35 + 0.65 * Math.abs(Math.sin(i * 1.7 + 0.6)));
+        const pts = [];
+        for (let y = 0; y <= tam; y += SEG) pts.push({ x, y, px: x, py: y });
+        const lampadas = [];
+        for (let k = 2, n = 0; k < pts.length; k += 4, n++) lampadas.push({ p: k, cor: cores[(i + n * 2) % cores.length], fase: (i * 7 + n * 3) % 28 / 4.5 });
+        fios.push({ pts, lampadas });
       }
     };
+
+    let mouse = null; // última posição do ponteiro dentro das luzes
+    const passo = () => {
+      for (const f of fios) {
+        const pts = f.pts;
+        for (let k = 1; k < pts.length; k++) {
+          const p = pts[k];
+          const vx = (p.x - p.px) * 0.985, vy = (p.y - p.py) * 0.985;
+          p.px = p.x; p.py = p.y;
+          p.x += vx; p.y += vy + 0.18;
+        }
+        for (let it = 0; it < 8; it++) {
+          for (let k = 1; k < pts.length; k++) {
+            const a = pts[k - 1], b = pts[k];
+            const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, dif = (d - SEG) / d;
+            if (k === 1) { b.x -= dx * dif; b.y -= dy * dif; }
+            else { a.x += dx * dif * 0.5; a.y += dy * dif * 0.5; b.x -= dx * dif * 0.5; b.y -= dy * dif * 0.5; }
+          }
+        }
+      }
+    };
+
+    // empurra os pontos perto do caminho que o ponteiro fez desde o último movimento (pega até mouse rápido)
+    const empurrar = (x0, y0, x1, y1) => {
+      const dx = x1 - x0, dy = y1 - y0, len2 = dx * dx + dy * dy || 1;
+      const vx = Math.max(-30, Math.min(30, dx)), vy = Math.max(-30, Math.min(30, dy));
+      for (const f of fios) for (let k = 1; k < f.pts.length; k++) {
+        const p = f.pts[k];
+        const t = Math.max(0, Math.min(1, ((p.x - x0) * dx + (p.y - y0) * dy) / len2));
+        const d = Math.hypot(p.x - (x0 + dx * t), p.y - (y0 + dy * t));
+        if (d < 20) { const q = (1 - d / 20) * 0.35; p.px -= vx * q; p.py -= vy * q * 0.5; }
+      }
+    };
+
+    const desenhar = (agora = 0) => {
+      lc.clearRect(0, 0, larg, alt);
+      for (const f of fios) {
+        const pts = f.pts;
+        lc.beginPath();
+        lc.moveTo(pts[0].x, pts[0].y);
+        for (let k = 1; k < pts.length - 1; k++) lc.quadraticCurveTo(pts[k].x, pts[k].y, (pts[k].x + pts[k + 1].x) / 2, (pts[k].y + pts[k + 1].y) / 2);
+        lc.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+        lc.strokeStyle = '#2f5e3d'; lc.lineWidth = 1.6; lc.stroke();
+        for (const l of f.lampadas) {
+          const p = pts[l.p], ant = pts[l.p - 1];
+          const brilho = calmo ? 1 : 0.6 + 0.4 * Math.sin(agora / 900 + l.fase);
+          const ang = Math.atan2(p.y - ant.y, p.x - ant.x) - Math.PI / 2;
+          lc.save();
+          lc.translate(p.x, p.y);
+          lc.globalAlpha = 0.35 * brilho;
+          const g = lc.createRadialGradient(0, 6, 0, 0, 6, 13);
+          g.addColorStop(0, l.cor); g.addColorStop(1, 'transparent');
+          lc.fillStyle = g; lc.fillRect(-13, -7, 26, 26);
+          lc.globalAlpha = 0.55 + 0.45 * brilho;
+          lc.rotate(ang);
+          lc.fillStyle = '#4a6b55'; lc.fillRect(-2, -1, 4, 4);
+          lc.fillStyle = l.cor;
+          lc.beginPath(); lc.ellipse(0, 7, 4, 5.5, 0, 0, Math.PI * 2); lc.fill();
+          lc.restore();
+        }
+      }
+    };
+
     montarLuzes();
     addEventListener('resize', montarLuzes);
-
-    // o mouse (ou o dedo) passa pelas luzes e elas balançam na hora.
-    // Mouse rápido pula vários fios entre um evento e outro: por isso vale todo fio entre a posição anterior e a atual.
-    let antes = null;
-    const angulo = (el) => { const m = new DOMMatrix(getComputedStyle(el).transform); return Math.atan2(m.b, m.a) * 180 / Math.PI; };
-    if (!calmo) addEventListener('pointermove', (e) => {
-      const caixa = lights.getBoundingClientRect();
-      const dentro = e.clientY >= caixa.top && e.clientY <= caixa.bottom;
-      const de = antes ?? e.clientX;
-      antes = dentro ? e.clientX : null;
-      if (!dentro) return;
-      const esq = Math.min(de, e.clientX) - 16, dir = Math.max(de, e.clientX) + 16;
-      const forca = Math.max(-16, Math.min(16, (e.clientX - de) * 0.8)) || 8;
-      for (const f of fios) {
-        if (f.x < esq || f.x > dir) continue;
-        if (f.anim && f.anim.currentTime < 180) continue; // acabou de ser empurrado
-        const de0 = f.anim ? angulo(f.el) : 0;
-        f.anim?.cancel();
-        f.anim = f.el.animate([
-          { transform: `rotate(${de0}deg)` },
-          { transform: `rotate(${-forca}deg)`, offset: 0.1 },
-          { transform: `rotate(${forca * 0.55}deg)`, offset: 0.35 },
-          { transform: `rotate(${-forca * 0.25}deg)`, offset: 0.6 },
-          { transform: `rotate(${forca * 0.08}deg)`, offset: 0.82 },
-          { transform: 'rotate(0)' },
-        ], { duration: 1700, easing: 'ease-out' });
-      }
-    });
+    if (calmo) desenhar();
+    else {
+      addEventListener('pointermove', (e) => {
+        const caixa = lights.getBoundingClientRect();
+        const x = e.clientX - caixa.left, y = e.clientY - caixa.top;
+        if (y < -10 || y > alt + 10) { mouse = null; return; }
+        if (mouse) empurrar(mouse.x, mouse.y, x, y);
+        mouse = { x, y };
+      });
+      const animar = (agora) => {
+        if (scrollY < 400) { passo(); desenhar(agora); } // fora da tela não gasta nada
+        requestAnimationFrame(animar);
+      };
+      requestAnimationFrame(animar);
+    }
 
     // neve caindo no fundo
     const tela = document.querySelector('.snow');
