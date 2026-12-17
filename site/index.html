@@ -4,288 +4,241 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Randolinha: bot de Discord para o seu servidor</title>
-<meta name="description" content="Bot de Discord em português: monta o servidor com um comando e cuida da entrada, dos tickets, da moderação e dos níveis.">
+<meta name="description" content="Bot de Discord em português: monta o servidor com um /setup e cuida da entrada, dos tickets, da moderação e dos níveis.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Randolinha: bot de Discord para o seu servidor">
-<meta property="og:description" content="Monta o servidor com um comando e cuida da entrada, dos tickets, da moderação e dos níveis.">
+<meta property="og:description" content="Monta o servidor com um /setup e cuida da entrada, dos tickets, da moderação e dos níveis.">
 <meta property="og:image" content="https://lukasdevbr.github.io/randolinha/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://lukasdevbr.github.io/randolinha/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#121a33">
+<meta name="theme-color" content="#0f2a22">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+  /* A página é uma noite (em cima) que desce até a neve (os canais). No Natal a noite vira pinheiro. */
   :root {
-    --night: #121a33;      /* fundo */
-    --deep: #0d1428;       /* rodapé e janela */
-    --panel: #1b2545;      /* superfícies */
-    --line: #2a3660;
-    --text: #edf0f8;
-    --soft: #a3acc7;
-    --bolt: #ffd23f;       /* ação: o raio do Randolinha */
-    --sky: #7aa2ff;        /* links */
+    --noite: #131c33;
+    --noite-2: #1c2846;
+    --linha: #2c3a60;
+    --neve: #eef3f4;
+    --tinta: #12201c;
+    --texto: #eef3f4;
+    --apagado: #a8b2cc;
+    --apagado-neve: #4b5f59;
+    --raio: #ffd23f;
+    --noel: #e63946;
     --ok: #3ddc97;
-    --bad: #ff6b6b;
-    --display: "Bricolage Grotesque", system-ui, sans-serif;
-    --body: "Figtree", system-ui, sans-serif;
+    --mal: #ff6b6b;
+    --grande: "Big Shoulders Display", Impact, sans-serif;
+    --corpo: "Onest", system-ui, sans-serif;
     --wrap: min(1120px, 100% - 48px);
   }
+  .natal { --noite: #0f2a22; --noite-2: #163a2f; --linha: #24513f; --apagado: #a9c2b5; }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
-  body { margin: 0; background: var(--night); color: var(--text); font: 400 17px/1.6 var(--body); -webkit-font-smoothing: antialiased; }
-  a { color: var(--sky); text-underline-offset: 3px; }
-  a:hover { color: var(--text); }
-  :focus-visible { outline: 2px solid var(--bolt); outline-offset: 3px; border-radius: 4px; }
-  h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.05; margin: 0; letter-spacing: -0.02em; }
-  h2 { font-size: clamp(32px, 4.4vw, 52px); }
-  h3 { font-size: 20px; letter-spacing: -0.01em; line-height: 1.25; }
-  p { margin: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+  body { margin: 0; background: var(--noite); color: var(--texto); font: 400 17px/1.6 var(--corpo); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p, dl, dd, ol { margin: 0; }
+  a { color: inherit; text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--raio); outline-offset: 3px; border-radius: 4px; }
   .wrap { width: var(--wrap); margin-inline: auto; }
+  h2 { font: 900 clamp(44px, 6vw, 76px)/.92 var(--grande); letter-spacing: -0.01em; }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 12px; font: 600 16px/1 var(--body); text-decoration: none; transition: transform .15s ease, background-color .15s ease; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 10px; background: var(--raio); color: #1d1600; font: 600 16px/1 var(--corpo); text-decoration: none; white-space: nowrap; transition: background-color .15s, transform .15s; }
+  .btn:hover { background: #ffe27a; }
   .btn:active { transform: translateY(1px); }
-  .btn--main { background: var(--bolt); color: #1a1400; }
-  .btn--main:hover { background: #ffe07a; color: #1a1400; }
-  .btn--ghost { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line); }
-  .btn--ghost:hover { box-shadow: inset 0 0 0 1.5px var(--soft); color: var(--text); }
 
   /* topo */
-  .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--night) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid transparent; }
-  .top.is-scrolled { border-bottom-color: var(--line); }
-  .top .wrap { display: flex; align-items: center; gap: 32px; height: 72px; }
-  .logo { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font: 700 20px/1 var(--display); letter-spacing: -0.01em; }
-  .logo svg { width: 28px; height: 28px; }
-  .top nav { display: flex; gap: 28px; margin-left: auto; }
-  .top nav a { color: var(--soft); text-decoration: none; font-weight: 500; }
-  .top nav a:hover { color: var(--text); }
-  .top .btn { min-height: 42px; padding: 0 18px; font-size: 15px; white-space: nowrap; }
+  .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--noite) 90%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid transparent; }
+  .top.is-scrolled { border-bottom-color: var(--linha); }
+  .top .wrap { display: flex; align-items: center; gap: 28px; height: 72px; }
+  .marca { display: grid; place-items: center; width: 40px; height: 40px; margin-left: -8px; color: var(--raio); }
+  .marca svg { width: 22px; height: 30px; }
+  .top nav { display: flex; gap: 26px; margin-left: auto; }
+  .top nav a { color: var(--apagado); text-decoration: none; font-weight: 500; }
+  .top nav a:hover { color: var(--texto); }
+  .top .btn { min-height: 42px; padding: 0 18px; font-size: 15px; }
 
-  /* Natal: só aparece de 1º de dezembro a 6 de janeiro (classe .natal no <html>, posta pelo script) */
-  .name { position: relative; }
-  .hat { display: none; position: absolute; right: -11px; top: -17px; width: 30px; height: 26px; transform: rotate(16deg); pointer-events: none; }
+  /* abertura: o nome grande, com o gorro */
+  .abertura { position: relative; padding: 64px 0 120px; }
+  .natal .abertura { padding-top: 150px; }
+  .nome { font: 900 clamp(68px, 19.5vw, 236px)/.8 var(--grande); letter-spacing: -0.015em; margin-left: -.03em; }
+  .nome span { position: relative; display: inline-block; }
+  .hat { display: none; position: absolute; right: -.12em; top: -.2em; width: .46em; height: .4em; transform: rotate(17deg); pointer-events: none; }
   .natal .hat { display: block; }
+  .abertura .sobre { display: grid; grid-template-columns: minmax(0, 34em) auto; gap: 24px 48px; align-items: end; margin-top: 44px; }
+  .lead { font-size: 21px; line-height: 1.5; color: var(--apagado); }
+  .lead b { color: var(--texto); font-weight: 600; }
+  .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+  .acoes a:not(.btn) { color: var(--texto); font-weight: 500; }
+  .status { display: inline-flex; align-items: center; gap: 9px; margin-bottom: 18px; color: var(--apagado); font-size: 15px; font-weight: 500; }
+  .status[hidden] { display: none; }
+  .status i { width: 9px; height: 9px; border-radius: 50%; background: var(--apagado); }
+  .status.is-online { color: var(--texto); }
+  .status.is-online i { background: var(--ok); box-shadow: 0 0 0 0 rgb(61 220 151 / .6); animation: pulso 2.4s ease-out infinite; }
+  .status.is-offline i { background: var(--mal); }
+  .status.is-manutencao i { background: var(--raio); }
+  .status.is-offline, .status.is-manutencao { color: var(--texto); }
+  @keyframes pulso { to { box-shadow: 0 0 0 9px rgb(61 220 151 / 0); } }
+  /* monte de neve no pé da abertura (só no Natal); fora dele a borda é reta */
+  .monte { display: none; position: absolute; left: 0; bottom: -1px; width: 100%; height: 70px; color: var(--neve); }
+  .natal .monte { display: block; }
+
+  /* decoração de Natal */
   .lights { display: none; position: absolute; left: 0; top: 72px; width: 100%; height: 130px; pointer-events: none; z-index: 1; }
   .natal .lights { display: block; }
-  .natal .hero { padding-top: 132px; }
   .snow { display: none; position: fixed; inset: 0; z-index: 5; pointer-events: none; }
   .natal .snow { display: block; }
 
-  /* abertura */
-  .hero { padding: 72px 0 96px; }
-  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 470px); gap: 64px; align-items: center; }
-  .status { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 28px; padding: 8px 14px; border-radius: 999px; background: var(--panel); color: var(--soft); font-size: 15px; font-weight: 500; }
-  .status[hidden] { display: none; }
-  .status i { width: 9px; height: 9px; border-radius: 50%; background: var(--soft); flex: none; }
-  .status.is-online i { background: var(--ok); box-shadow: 0 0 0 0 rgb(61 220 151 / .6); animation: pulse 2.4s ease-out infinite; }
-  .status.is-online { color: var(--text); }
-  .status.is-offline i { background: var(--bad); }
-  .status.is-offline, .status.is-manutencao { color: var(--text); }
-  .status.is-manutencao i { background: var(--bolt); }
-  @keyframes pulse { to { box-shadow: 0 0 0 9px rgb(61 220 151 / 0); } }
-  .hero h1 { font-size: clamp(46px, 7vw, 92px); font-weight: 800; letter-spacing: -0.035em; line-height: .95; max-width: 11ch; }
-  .hero h1 .bolt { display: inline-block; width: .62em; height: .9em; vertical-align: -0.08em; margin-left: .08em; }
-  .lead { margin-top: 28px; max-width: 34em; font-size: 20px; color: var(--soft); }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+  /* canais: a parte de neve */
+  .canais { background: var(--neve); color: var(--tinta); padding: 96px 0 110px; }
+  .canais .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26em); gap: 24px 64px; align-items: end; }
+  .canais .intro p { color: var(--apagado-neve); font-size: 18px; }
+  .canais code { font: inherit; font-weight: 600; color: var(--tinta); }
+  .lista { list-style: none; padding: 0; margin-top: 56px; border-top: 2px solid var(--tinta); }
+  .lista li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26em); gap: 8px 64px; align-items: start; padding: 22px 0 24px; border-bottom: 1px solid #c9d4d4; }
+  .lista h3 { font: 800 clamp(30px, 3.6vw, 44px)/1 var(--grande); letter-spacing: 0; overflow-wrap: anywhere; }
+  .lista h3 span { color: #8b9c97; font-weight: 800; margin-right: .08em; }
+  .lista p { color: var(--apagado-neve); padding-top: 6px; }
 
-  /* janela do Discord */
-  .dc { background: var(--deep); border-radius: 18px; box-shadow: 0 0 0 1px var(--line), 0 40px 80px -40px rgb(0 0 0 / .7); font-size: 15px; overflow: hidden; }
-  .dc__bar { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--line); color: var(--soft); font-weight: 600; }
-  .dc__bar b { color: var(--text); font-weight: 600; }
-  .dc__body { display: grid; gap: 18px; padding: 20px 18px 22px; }
-  .msg { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; }
-  .av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #3a4670; color: var(--text); font-weight: 600; }
-  .av--bot { background: var(--bolt); }
-  .av--bot svg { width: 18px; height: 18px; }
-  .who { font-weight: 600; } .who small { margin-left: 8px; color: var(--soft); font-weight: 400; font-size: 13px; }
-  .tag { margin-left: 6px; padding: 1px 5px; border-radius: 4px; background: var(--sky); color: var(--deep); font-size: 11px; font-weight: 700; vertical-align: 2px; }
-  .cmd { display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 6px; background: var(--panel); color: var(--sky); font-weight: 500; }
-  .embed { margin-top: 8px; padding: 12px 14px; border-left: 3px solid var(--bolt); border-radius: 6px; background: var(--panel); }
-  .embed p + p { margin-top: 6px; }
-  .embed .ch { color: var(--sky); font-weight: 500; }
-  .embed small { color: var(--soft); font-size: 14px; }
+  /* novidades e perguntas, de volta à noite */
+  .noite { padding: 104px 0; }
+  .noite .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; }
+  .noite h2 { margin-bottom: 36px; }
+  .news { list-style: none; padding: 0; }
+  .news li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 2px 18px; padding: 18px 0; border-top: 1px solid var(--linha); }
+  .news time { grid-row: span 2; color: var(--raio); font-weight: 600; font-size: 15px; padding-top: 2px; }
+  .news h3 { font: 600 17px/1.4 var(--corpo); }
+  .news p { color: var(--apagado); font-size: 16px; }
+  .faq details { border-top: 1px solid var(--linha); }
+  .faq summary { display: flex; justify-content: space-between; gap: 16px; padding: 18px 0; cursor: pointer; font-weight: 600; list-style: none; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; color: var(--raio); font: 900 26px/.8 var(--grande); transition: transform .2s; }
+  .faq details[open] summary::after { transform: rotate(45deg); }
+  .faq details p { padding: 0 0 20px; color: var(--apagado); max-width: 36em; }
+  .faq a, .news a { color: var(--texto); }
 
-  /* seções */
-  section { padding: 104px 0; }
-  .head { max-width: 640px; }
-  .head p { margin-top: 16px; color: var(--soft); font-size: 19px; }
-
-  .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 40px; margin-top: 56px; }
-  .features div { padding-top: 22px; border-top: 2px solid var(--line); }
-  .features div:first-child { border-top-color: var(--bolt); }
-  .features p { margin-top: 10px; color: var(--soft); }
-
-  .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
-  .news { list-style: none; margin: 0; padding: 0; }
-  .news li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 24px; padding: 22px 0; border-bottom: 1px solid var(--line); }
-  .news li:first-child { padding-top: 0; }
-  .news time { grid-row: span 2; color: var(--soft); font-size: 15px; padding-top: 2px; }
-  .news p { color: var(--soft); }
-
-  .faq { margin: 0; }
-  .faq div { padding: 22px 0; border-bottom: 1px solid var(--line); }
-  .faq div:first-child { padding-top: 0; }
-  .faq dd { margin: 8px 0 0; color: var(--soft); }
-
-  .band { background: var(--panel); }
-  .close { padding: 96px 0; }
-  .close .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 32px; }
-  .close h2 { max-width: 13ch; }
-
-  footer { background: var(--deep); padding: 40px 0; color: var(--soft); font-size: 15px; }
-  footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; }
-  footer nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
-  footer a { color: var(--soft); text-decoration: none; }
-  footer a:hover { color: var(--text); }
+  footer { background: color-mix(in srgb, var(--noite) 70%, #000); padding: 56px 0 40px; color: var(--apagado); font-size: 15px; }
+  footer .chamada { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; padding-bottom: 36px; border-bottom: 1px solid var(--linha); }
+  footer .chamada p { font: 800 clamp(28px, 3.4vw, 40px)/1 var(--grande); color: var(--texto); }
+  footer .base { display: flex; flex-wrap: wrap; gap: 12px 26px; padding-top: 24px; }
+  footer .base a { text-decoration: none; }
+  footer .base a:hover { color: var(--texto); }
   footer .copy { margin-left: auto; }
   .visits[hidden] { display: none; }
 
-  @media (max-width: 960px) {
-    .hero .wrap, .split { grid-template-columns: minmax(0, 1fr); gap: 48px; }
-    .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 900px) {
     .top nav { display: none; }
     .top .btn { margin-left: auto; }
+    .abertura .sobre, .canais .intro, .lista li, .noite .wrap { grid-template-columns: minmax(0, 1fr); }
+    .noite .wrap { gap: 64px; }
     .lights { height: 110px; }
-    .natal .hero { padding-top: 112px; }
+    .natal .abertura { padding-top: 130px; }
   }
   @media (max-width: 600px) {
     body { font-size: 16px; }
-    .top .wrap { gap: 12px; }
-    .top .btn { padding: 0 14px; }
-    .logo { font-size: 18px; }
-    .hero { padding: 40px 0 72px; }
+    .abertura { padding-bottom: 96px; }
     .lead { font-size: 18px; }
-    .actions .btn { width: 100%; }
-    section { padding: 72px 0; }
-    .features { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-    .news li { grid-template-columns: minmax(0, 1fr); }
-    .news time { grid-row: auto; }
+    .acoes .btn { width: 100%; }
+    .canais, .noite { padding: 72px 0; }
     footer .copy { margin-left: 0; }
   }
-  @media (max-width: 380px) { .top .btn { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .snow { display: none !important; } }
-  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+  @media (max-width: 360px) { .top .btn { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .snow { display: none !important; } * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="bolt" viewBox="0 0 20 28"><path d="M12.5 0 1 16h7.2L6.6 28 19 11h-7.4z" fill="currentColor"/></symbol>
 </svg>
+<canvas class="snow" aria-hidden="true"></canvas>
 
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="#"><svg style="color:var(--bolt)"><use href="#bolt"/></svg><span class="name">Randolinha<svg class="hat" viewBox="0 0 30 26" aria-hidden="true"><path d="M3 20 C6 9 13 2 22 3 C26 4 27 9 26 13 C24 10 20 9 17 11 C13 13 12 17 12 20 Z" fill="#e63946"/><rect x="1" y="18" width="16" height="6" rx="3" fill="#f4f4f8"/><circle cx="26" cy="14" r="3.6" fill="#f4f4f8"/></svg></span></a>
+    <a class="marca" href="#" aria-label="Randolinha, início"><svg aria-hidden="true"><use href="#bolt"/></svg></a>
     <nav aria-label="Seções">
-      <a href="#recursos">Recursos</a>
+      <a href="#canais">O que ele faz</a>
       <a href="#novidades">Novidades</a>
-      <a href="#perguntas">Perguntas</a>
+      <a href="https://discord.gg/2s4Hn273Kn">Suporte</a>
     </nav>
-    <a class="btn btn--main" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor</a>
+    <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor</a>
   </div>
 </header>
-
-<canvas class="snow" aria-hidden="true"></canvas>
 <canvas class="lights" aria-hidden="true"></canvas>
 
 <main>
-  <div class="hero">
+  <div class="abertura">
     <div class="wrap">
-      <div>
-        <p class="status" id="status" role="status" hidden><i aria-hidden="true"></i><span></span></p>
-        <h1>O bot que arruma o seu servidor<svg class="bolt" style="color:var(--bolt)" aria-hidden="true"><use href="#bolt"/></svg></h1>
-        <p class="lead">O Randolinha cria os canais com um /setup, recebe quem chega com formulário e cuida dos tickets, da moderação e dos níveis. Grátis e em português.</p>
-        <div class="actions">
-          <a class="btn btn--main" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor</a>
-          <a class="btn btn--ghost" href="#recursos">Ver o que ele faz</a>
+      <h1 class="nome"><span>Randolinha<svg class="hat" viewBox="0 0 30 26" aria-hidden="true"><path d="M3 20 C6 9 13 2 22 3 C26 4 27 9 26 13 C24 10 20 9 17 11 C13 13 12 17 12 20 Z" fill="#e63946"/><rect x="1" y="18" width="16" height="6" rx="3" fill="#f4f6f8"/><circle cx="26" cy="14" r="3.6" fill="#f4f6f8"/></svg></span></h1>
+      <div class="sobre">
+        <div>
+          <p class="status" id="status" role="status" hidden><i aria-hidden="true"></i><span></span></p>
+          <p class="lead"><b>Um bot de Discord em português.</b> Monta o servidor com um /setup e cuida de quem entra, dos tickets, da moderação e dos níveis. Grátis.</p>
         </div>
-      </div>
-
-      <div class="dc" role="img" aria-label="Conversa no Discord: alguém usa /setup e o Randolinha responde com os canais que criou">
-        <div class="dc__bar" aria-hidden="true"># <b>comandos-staff</b></div>
-        <div class="dc__body" aria-hidden="true">
-          <div class="msg"><span class="av">M</span><div><div class="who">mari <small>hoje às 20:12</small></div><span class="cmd">/setup modo: Escolher canais</span></div></div>
-          <div class="msg"><span class="av av--bot"><svg style="color:#1a1400"><use href="#bolt"/></svg></span><div>
-            <div class="who">Randolinha<span class="tag">APP</span> <small>hoje às 20:12</small></div>
-            <div class="embed">
-              <p><b>Canais prontos!</b></p>
-              <p>Criei <span class="ch">#entrada</span>, <span class="ch">#abrir-ticket</span> e <span class="ch">#subiu-de-nível</span>.</p>
-              <p><small>O resto do servidor ficou como estava.</small></p>
-            </div>
-          </div></div>
-          <div class="msg"><span class="av">L</span><div><div class="who">leo <small>hoje às 20:14</small></div><p>abri um ticket, alguém da staff pode ver?</p></div></div>
-          <div class="msg"><span class="av av--bot"><svg style="color:#1a1400"><use href="#bolt"/></svg></span><div>
-            <div class="who">Randolinha<span class="tag">APP</span> <small>hoje às 20:15</small></div>
-            <p><b>mari</b> reivindicou o ticket e já está com você.</p>
-          </div></div>
+        <div class="acoes">
+          <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor</a>
+          <a href="#canais">Ver o que ele faz</a>
         </div>
       </div>
     </div>
+    <svg class="monte" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70V44c90-16 170-30 270-22s150 26 250 22 170-36 290-34 170 30 290 28 200-30 340-18v50z" fill="currentColor"/></svg>
   </div>
 
-  <section id="recursos">
+  <section class="canais" id="canais">
     <div class="wrap">
-      <div class="head">
-        <h2>O que ele faz</h2>
-        <p>Tudo pelos comandos do próprio Discord. Use /ajuda para ver a lista completa.</p>
+      <div class="intro">
+        <h2>O que aparece no seu servidor</h2>
+        <p>O <code>/setup</code> cria estes canais e os cargos. No modo <code>Escolher canais</code> você marca só os que quer, e o resto fica como está.</p>
       </div>
-      <div class="features">
-        <div><h3>Monta o servidor</h3><p>O /setup cria canais, cargos e painéis. No modo Escolher canais, só os que você marcar.</p></div>
-        <div><h3>Analisa quem entra</h3><p>Formulário com nome, idade e interesse. A equipe aprova ou recusa com um botão.</p></div>
-        <div><h3>Organiza os tickets</h3><p>Canal privado de ajuda, com botão de reivindicar e pontos semanais para a equipe.</p></div>
-        <div><h3>Modera com regras</h3><p>Advertências (a terceira é ban), castigo, /upar, /rebaixar e um canal anti-raid.</p></div>
-        <div><h3>Dá níveis</h3><p>Conversar e ficar em call dá XP. Os níveis 5, 10, 20, 30 e 50 dão cargo.</p></div>
-        <div><h3>Cria calls na hora</h3><p>Entre em Criar call, escolha o nome e o limite. A call some quando esvazia.</p></div>
-      </div>
+      <ul class="lista">
+        <li><h3><span>#</span>entrada</h3><p>Quem chega preenche um formulário com nome, idade e o que gostou do servidor. A equipe aprova ou recusa com um botão.</p></li>
+        <li><h3><span>#</span>abrir-ticket</h3><p>Um menu abre um canal privado de ajuda. Quem da equipe reivindicar o ticket ganha pontos na semana.</p></li>
+        <li><h3><span>#</span>subiu-de-nível</h3><p>Conversar e ficar em call dá XP. Nos níveis 5, 10, 20, 30 e 50 vem um cargo novo.</p></li>
+        <li><h3><span>+</span>Criar call</h3><p>Entre, escolha o nome e o limite de pessoas, e a call é sua. Ela some quando todo mundo sai.</p></li>
+        <li><h3><span>#</span>advertências</h3><p>A terceira advertência é ban. Também tem castigo, <code>/upar</code> e <code>/rebaixar</code> para a equipe.</p></li>
+        <li><h3><span>#</span>não-escreva-aqui</h3><p>Uma armadilha contra raid: conta de spam que escreve nesse canal é expulsa na hora.</p></li>
+      </ul>
     </div>
   </section>
 
-  <section id="novidades" class="band">
-    <div class="wrap split">
-      <div class="head">
+  <section class="noite">
+    <div class="wrap">
+      <div id="novidades">
         <h2>Novidades</h2>
-        <p>Cada atualização aparece aqui e no canal #novidades. Se o bot cair, o aviso aparece no topo da página.</p>
+        <ol class="news">
+          <li><time datetime="2026-12-17">17 dez</time><h3>Site e status ao vivo</h3><p>Esta página mostra se o bot está online agora.</p></li>
+          <li><time datetime="2026-12-15">15 dez</time><h3>Mais gente pode reivindicar tickets</h3><p>Administradores, o cargo da equipe e os cargos da escada de níveis.</p></li>
+          <li><time datetime="2026-12-12">12 dez</time><h3>Escolher canais no /setup</h3><p>Você marca só os canais que quer.</p></li>
+          <li><time datetime="2026-12-09">9 dez</time><h3>Níveis e calls temporárias</h3><p>Cargos por nível, o #subiu-de-nível e a Criar call com nome e limite.</p></li>
+        </ol>
       </div>
-      <ol class="news">
-        <li><time datetime="2026-12-17">17 dez</time><h3>Site e status ao vivo</h3><p>Esta página mostra se o bot está online agora.</p></li>
-        <li><time datetime="2026-12-15">15 dez</time><h3>Mais gente pode reivindicar tickets</h3><p>Administradores, o cargo da equipe e os cargos da escada de níveis.</p></li>
-        <li><time datetime="2026-12-12">12 dez</time><h3>Escolher canais no /setup</h3><p>Você marca só os canais que quer, e o resto fica como está.</p></li>
-        <li><time datetime="2026-12-09">9 dez</time><h3>Níveis e calls temporárias</h3><p>Cargos por nível, o canal #subiu-de-nível e a Criar call com nome e limite.</p></li>
-      </ol>
+      <div id="perguntas" class="faq">
+        <h2>Perguntas</h2>
+        <details><summary>Quanto custa?</summary><p>Nada. Todos os comandos são grátis.</p></details>
+        <details><summary>Por que ele pede administrador?</summary><p>Para criar canais e cargos no /setup. Depois, arraste o cargo dele para cima de Membro e Equipe.</p></details>
+        <details><summary>Ele toca música?</summary><p>Não. E por enquanto só fala português.</p></details>
+        <details><summary>Que dados ele guarda?</summary><p>Formulários, XP, pontos e advertências de cada servidor. Detalhes na <a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/PRIVACIDADE.md">política de privacidade</a>.</p></details>
+        <details><summary>Tenho uma dúvida. Onde pergunto?</summary><p>No <a href="https://discord.gg/2s4Hn273Kn">servidor do Randolinha</a>. Lá também dá para sugerir comandos e avisar de erros.</p></details>
+        <details><summary>Quem fez o Randolinha?</summary><p>O Tio.Rafas, para o servidor dos amigos. O código é aberto no <a href="https://github.com/LukasDevBR/randolinha">GitHub</a>.</p></details>
+      </div>
     </div>
   </section>
-
-  <section id="perguntas">
-    <div class="wrap split">
-      <div class="head"><h2>Perguntas</h2></div>
-      <dl class="faq">
-        <div><dt><h3>Quanto custa?</h3></dt><dd>Nada. Todos os comandos são grátis.</dd></div>
-        <div><dt><h3>Por que ele pede administrador?</h3></dt><dd>Para criar canais e cargos no /setup. Depois, arraste o cargo dele para cima de Membro e Equipe.</dd></div>
-        <div><dt><h3>Ele toca música?</h3></dt><dd>Não. E por enquanto só fala português.</dd></div>
-        <div><dt><h3>Que dados ele guarda?</h3></dt><dd>Formulários, XP, pontos e advertências de cada servidor. Detalhes na <a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/PRIVACIDADE.md">política de privacidade</a>.</dd></div>
-        <div><dt><h3>Tenho uma dúvida. Onde pergunto?</h3></dt><dd>No <a href="https://discord.gg/2s4Hn273Kn">servidor do Randolinha no Discord</a>. Lá também dá para sugerir comandos e avisar de erros.</dd></div>
-        <div><dt><h3>Quem fez o Randolinha?</h3></dt><dd>O Tio.Rafas, para o servidor dos amigos. O código é aberto no <a href="https://github.com/LukasDevBR/randolinha">GitHub</a>.</dd></div>
-      </dl>
-    </div>
-  </section>
-
-  <div class="band close">
-    <div class="wrap">
-      <h2>Coloque o Randolinha no seu servidor</h2>
-      <a class="btn btn--main" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor</a>
-    </div>
-  </div>
 </main>
 
 <footer>
   <div class="wrap">
-    <nav aria-label="Links">
+    <div class="chamada">
+      <p>Coloque o Randolinha no seu servidor</p>
+      <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor</a>
+    </div>
+    <div class="base">
       <a href="https://discord.gg/2s4Hn273Kn">Servidor de suporte</a>
       <a href="https://github.com/LukasDevBR/randolinha">GitHub</a>
       <a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/TERMOS.md">Termos de uso</a>
       <a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/PRIVACIDADE.md">Privacidade</a>
-    </nav>
-    <span class="visits" id="visits" hidden></span>
-    <span class="copy">© 2026 lukasdevbr</span>
+      <span class="visits" id="visits" hidden></span>
+      <span class="copy">© 2026 lukasdevbr</span>
+    </div>
   </div>
 </footer>
 
