@@ -10,3 +10,7 @@ randolinha-proxmox.tar.gz
 instalar-no-proxmox.txt
 segredos-proxmox.txt
 comandos-proxmox.txt
+
+# site: prints e checagens locais
+site/shots/
+site/.taste-skill/
