@@ -349,17 +349,31 @@
     montarLuzes();
     addEventListener('resize', montarLuzes);
 
-    // o mouse (ou o dedo) passa pelas luzes e elas balançam
+    // o mouse (ou o dedo) passa pelas luzes e elas balançam na hora.
+    // Mouse rápido pula vários fios entre um evento e outro: por isso vale todo fio entre a posição anterior e a atual.
+    let antes = null;
+    const angulo = (el) => { const m = new DOMMatrix(getComputedStyle(el).transform); return Math.atan2(m.b, m.a) * 180 / Math.PI; };
     if (!calmo) addEventListener('pointermove', (e) => {
       const caixa = lights.getBoundingClientRect();
-      if (e.clientY < caixa.top || e.clientY > caixa.bottom) return;
+      const dentro = e.clientY >= caixa.top && e.clientY <= caixa.bottom;
+      const de = antes ?? e.clientX;
+      antes = dentro ? e.clientX : null;
+      if (!dentro) return;
+      const esq = Math.min(de, e.clientX) - 16, dir = Math.max(de, e.clientX) + 16;
+      const forca = Math.max(-16, Math.min(16, (e.clientX - de) * 0.8)) || 8;
       for (const f of fios) {
-        if (Math.abs(f.x - e.clientX) > 22 || f.el.getAnimations().length) continue;
-        const a = Math.max(-14, Math.min(14, (e.movementX || 4) * 1.5)) || 8;
-        f.el.animate([
-          { transform: 'rotate(0)' }, { transform: `rotate(${-a}deg)` }, { transform: `rotate(${a * 0.55}deg)` },
-          { transform: `rotate(${-a * 0.25}deg)` }, { transform: 'rotate(0)' },
-        ], { duration: 1600, easing: 'ease-out' });
+        if (f.x < esq || f.x > dir) continue;
+        if (f.anim && f.anim.currentTime < 180) continue; // acabou de ser empurrado
+        const de0 = f.anim ? angulo(f.el) : 0;
+        f.anim?.cancel();
+        f.anim = f.el.animate([
+          { transform: `rotate(${de0}deg)` },
+          { transform: `rotate(${-forca}deg)`, offset: 0.1 },
+          { transform: `rotate(${forca * 0.55}deg)`, offset: 0.35 },
+          { transform: `rotate(${-forca * 0.25}deg)`, offset: 0.6 },
+          { transform: `rotate(${forca * 0.08}deg)`, offset: 0.82 },
+          { transform: 'rotate(0)' },
+        ], { duration: 1700, easing: 'ease-out' });
       }
     });
 
