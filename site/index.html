@@ -4,206 +4,334 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Randolinha: bot de Discord para o seu servidor</title>
-<meta name="description" content="Bot de Discord em português: monta o servidor com um /setup e cuida da entrada, dos tickets, da moderação e dos níveis.">
+<meta name="description" content="Bot de Discord em português: monta o servidor com um /setup e cuida da entrada, dos tickets, da moderação, dos níveis e das calls.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Randolinha: bot de Discord para o seu servidor">
-<meta property="og:description" content="Monta o servidor com um /setup e cuida da entrada, dos tickets, da moderação e dos níveis.">
+<meta property="og:description" content="Monta o servidor com um /setup e cuida da entrada, dos tickets, da moderação, dos níveis e das calls.">
 <meta property="og:image" content="https://lukasdevbr.github.io/randolinha/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://lukasdevbr.github.io/randolinha/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0f2a22">
+<meta name="theme-color" content="#0b1230">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  /* A página é uma noite (em cima) que desce até a neve (os canais). No Natal a noite vira pinheiro. */
   :root {
-    --noite: #131c33;
-    --noite-2: #1c2846;
-    --linha: #2c3a60;
-    --neve: #eef3f4;
-    --tinta: #12201c;
-    --texto: #eef3f4;
-    --apagado: #a8b2cc;
-    --apagado-neve: #4b5f59;
-    --raio: #ffd23f;
-    --noel: #e63946;
-    --ok: #3ddc97;
-    --mal: #ff6b6b;
-    --grande: "Big Shoulders Display", Impact, sans-serif;
-    --corpo: "Onest", system-ui, sans-serif;
-    --wrap: min(1120px, 100% - 48px);
+    --ceu: #0b1230; --ceu-2: #121b42; --card: #161f47; --card-2: #1d2856; --linha: #29356a;
+    --texto: #eef1fb; --apagado: #a6afd3; --ciano: #22d3ee; --raio: #ffd23f; --ok: #3ddc97; --mal: #ff6b6b;
+    --dc: #1e1f2b; --dc-2: #262837; --dc-3: #2f3242;
+    --titulo: "Outfit", system-ui, sans-serif; --corpo: "Onest", system-ui, sans-serif;
+    --wrap: min(1180px, 100% - 48px);
   }
-  .natal { --noite: #0f2a22; --noite-2: #163a2f; --linha: #24513f; --apagado: #a9c2b5; }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; scroll-padding-top: 80px; }
-  body { margin: 0; background: var(--noite); color: var(--texto); font: 400 17px/1.6 var(--corpo); -webkit-font-smoothing: antialiased; }
-  h1, h2, h3, p, dl, dd, ol { margin: 0; }
+  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+  body { margin: 0; background: var(--ceu); color: var(--texto); font: 400 17px/1.6 var(--corpo); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p, ol, dl { margin: 0; }
   a { color: inherit; text-underline-offset: 3px; }
-  :focus-visible { outline: 2px solid var(--raio); outline-offset: 3px; border-radius: 4px; }
+  :focus-visible { outline: 2px solid var(--raio); outline-offset: 3px; border-radius: 6px; }
   .wrap { width: var(--wrap); margin-inline: auto; }
-  h2 { font: 900 clamp(44px, 6vw, 76px)/.92 var(--grande); letter-spacing: -0.01em; }
+  h1, h2 { font-family: var(--titulo); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+  h2 { font-size: clamp(32px, 4vw, 48px); }
+  h3 { font: 700 22px/1.25 var(--titulo); }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 10px; background: var(--raio); color: #1d1600; font: 600 16px/1 var(--corpo); text-decoration: none; white-space: nowrap; transition: background-color .15s, transform .15s; }
-  .btn:hover { background: #ffe27a; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 24px; border-radius: 12px; background: var(--raio); color: #1d1600; font: 700 16px/1 var(--titulo); text-decoration: none; white-space: nowrap; box-shadow: 0 8px 24px -10px rgb(255 210 63 / .55); transition: transform .15s, background-color .15s; }
+  .btn:hover { background: #ffe07a; transform: translateY(-1px); }
   .btn:active { transform: translateY(1px); }
+  .btn svg { width: 22px; height: 22px; }
 
   /* topo */
-  .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--noite) 90%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid transparent; }
+  .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--ceu) 86%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid transparent; }
   .top.is-scrolled { border-bottom-color: var(--linha); }
-  .top .wrap { display: flex; align-items: center; gap: 28px; height: 72px; }
-  .marca { display: grid; place-items: center; width: 40px; height: 40px; margin-left: -8px; color: var(--raio); }
-  .marca svg { width: 22px; height: 30px; }
-  .top nav { display: flex; gap: 26px; margin-left: auto; }
+  .top .wrap { display: flex; align-items: center; gap: 32px; height: 72px; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 800 22px/1 var(--titulo); letter-spacing: -0.01em; }
+  .logo > svg { width: 34px; height: 34px; }
+  .hat { display: none; position: absolute; pointer-events: none; }
+  .natal .hat { display: block; }
+  .top nav { display: flex; gap: 26px; }
   .top nav a { color: var(--apagado); text-decoration: none; font-weight: 500; }
   .top nav a:hover { color: var(--texto); }
-  .top .btn { min-height: 42px; padding: 0 18px; font-size: 15px; }
+  .top .btn { margin-left: auto; min-height: 42px; padding: 0 18px; font-size: 15px; box-shadow: none; }
 
-  /* abertura: o nome grande, com o gorro */
-  .abertura { position: relative; padding: 64px 0 120px; }
+  /* abertura: noite com estrelas e o brilho de um planeta coberto de neve */
+  .abertura { position: relative; overflow: hidden; padding: 72px 0 150px;
+    background:
+      radial-gradient(1.2px 1.2px at 12% 18%, #fff9 50%, transparent), radial-gradient(1px 1px at 27% 62%, #fff8 50%, transparent),
+      radial-gradient(1.4px 1.4px at 41% 12%, #fffa 50%, transparent), radial-gradient(1px 1px at 58% 40%, #fff7 50%, transparent),
+      radial-gradient(1.3px 1.3px at 73% 16%, #fff9 50%, transparent), radial-gradient(1px 1px at 86% 52%, #fff8 50%, transparent),
+      radial-gradient(1.2px 1.2px at 94% 22%, #fffa 50%, transparent), radial-gradient(1px 1px at 6% 48%, #fff7 50%, transparent),
+      radial-gradient(60% 50% at 80% 0%, #1c2a6b 0%, transparent 70%),
+      linear-gradient(180deg, #0b1230 0%, #111a48 60%, #16225a 100%); }
   .natal .abertura { padding-top: 150px; }
-  .nome { font: 900 clamp(68px, 19.5vw, 236px)/.8 var(--grande); letter-spacing: -0.015em; margin-left: -.03em; }
-  .nome span { position: relative; display: inline-block; }
-  .hat { display: none; position: absolute; right: -.12em; top: -.2em; width: .46em; height: .4em; transform: rotate(17deg); pointer-events: none; }
-  .natal .hat { display: block; }
-  .abertura .sobre { display: grid; grid-template-columns: minmax(0, 34em) auto; gap: 24px 48px; align-items: end; margin-top: 44px; }
-  .lead { font-size: 21px; line-height: 1.5; color: var(--apagado); }
-  .lead b { color: var(--texto); font-weight: 600; }
-  .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
-  .acoes a:not(.btn) { color: var(--texto); font-weight: 500; }
-  .status { display: inline-flex; align-items: center; gap: 9px; margin-bottom: 18px; color: var(--apagado); font-size: 15px; font-weight: 500; }
+  .planeta { position: absolute; left: 50%; bottom: -1180px; width: 2400px; height: 1300px; transform: translateX(-50%); border-radius: 50%;
+    background: var(--ceu); border-top: 3px solid #e9f6ff;
+    box-shadow: 0 -2px 18px 2px rgb(191 230 255 / .9), 0 -10px 70px 14px rgb(34 211 238 / .4), 0 -40px 180px 50px rgb(99 102 241 / .3), inset 0 30px 60px -20px rgb(191 230 255 / .35); }
+  .abertura .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: 56px; align-items: center; }
+  .status { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 22px; padding: 8px 14px 8px 12px; border-radius: 999px; background: rgb(255 255 255 / .06); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); color: var(--apagado); font-size: 15px; font-weight: 500; }
   .status[hidden] { display: none; }
   .status i { width: 9px; height: 9px; border-radius: 50%; background: var(--apagado); }
-  .status.is-online { color: var(--texto); }
+  .status.is-online, .status.is-offline, .status.is-manutencao { color: var(--texto); }
   .status.is-online i { background: var(--ok); box-shadow: 0 0 0 0 rgb(61 220 151 / .6); animation: pulso 2.4s ease-out infinite; }
   .status.is-offline i { background: var(--mal); }
   .status.is-manutencao i { background: var(--raio); }
-  .status.is-offline, .status.is-manutencao { color: var(--texto); }
   @keyframes pulso { to { box-shadow: 0 0 0 9px rgb(61 220 151 / 0); } }
-  /* monte de neve no pé da abertura (só no Natal); fora dele a borda é reta */
-  .monte { display: none; position: absolute; left: 0; bottom: -1px; width: 100%; height: 70px; color: var(--neve); }
-  .natal .monte { display: block; }
+  .nome { position: relative; display: inline-block; font-size: clamp(60px, 8.4vw, 118px); letter-spacing: -0.035em; line-height: .95;
+    background: linear-gradient(180deg, #fff 30%, #bfe6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .nome .hat { right: -.2em; top: -.3em; width: .6em; height: .45em; transform: rotate(18deg); filter: drop-shadow(0 6px 10px rgb(0 0 0 / .35)); }
+  .slogan { margin-top: 18px; max-width: 16em; font: 700 clamp(24px, 2.4vw, 32px)/1.2 var(--titulo); letter-spacing: -0.01em; }
+  .lead { margin-top: 16px; max-width: 32em; font-size: 19px; color: var(--apagado); }
+  .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 22px; margin-top: 34px; }
+  .gratis { display: inline-flex; align-items: center; gap: 8px; color: var(--apagado); font-size: 15px; }
+  .gratis::before { content: "✓"; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: rgb(61 220 151 / .15); color: var(--ok); font-weight: 700; font-size: 13px; }
+
+  /* Discord de exemplo, com abas */
+  .demo { position: relative; }
+  .dc { display: grid; grid-template-columns: 150px minmax(0, 1fr); height: 380px; border-radius: 16px; background: var(--dc); box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 40px 80px -30px rgb(0 0 0 / .7); overflow: hidden; font-size: 14px; }
+  .dc ul { list-style: none; margin: 0; padding: 14px 8px; background: var(--dc-2); color: #8e93a8; }
+  .dc li { padding: 6px 10px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dc li.on { background: var(--dc-3); color: #fff; }
+  .painel { display: flex; flex-direction: column; min-width: 0; }
+  .painel[hidden] { display: none; }
+  .canal-topo { padding: 12px 16px; border-bottom: 1px solid #14151d; color: #fff; font-weight: 600; }
+  .msgs { display: grid; gap: 16px; padding: 16px; align-content: start; }
+  .msg { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; }
+  .painel .msg { animation: chega .35s ease-out both; }
+  .painel .msg + .msg { animation-delay: .12s; }
+  .painel .msg + .msg + .msg { animation-delay: .24s; }
+  @keyframes chega { from { opacity: 0; transform: translateY(6px); } }
+  .av { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: #fff; font-weight: 700; }
+  .av--bot { background: #0f1022; }
+  .av--bot svg { width: 30px; height: 30px; }
+  .quem { font-weight: 600; color: #fff; }
+  .quem small { margin-left: 6px; color: #8e93a8; font-weight: 400; font-size: 12px; }
+  .app { margin-left: 4px; padding: 1px 5px; border-radius: 4px; background: #5865f2; color: #fff; font-size: 10px; font-weight: 700; vertical-align: 2px; }
+  .msg p { color: #dcdfe8; }
+  .embed { margin-top: 6px; padding: 10px 12px; border-left: 4px solid var(--ciano); border-radius: 6px; background: var(--dc-2); }
+  .embed.verde { border-color: var(--ok); } .embed.amarelo { border-color: var(--raio); }
+  .embed .t { font-weight: 700; color: #fff; margin-bottom: 2px; }
+  .botao { display: inline-block; margin-top: 10px; padding: 6px 12px; border-radius: 6px; background: #4e5263; color: #fff; font-weight: 600; font-size: 13px; }
+  .botao.azul { background: #5865f2; } .botao.vermelho { background: #da373c; }
+  .abas { display: flex; gap: 6px; margin-top: 16px; overflow-x: auto; scrollbar-width: none; }
+  .abas button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--apagado); font: 600 15px/1 var(--corpo); cursor: pointer; }
+  .abas button:hover { color: var(--texto); }
+  .abas button[aria-selected="true"] { background: rgb(255 255 255 / .1); color: var(--texto); }
+  .mascote { position: absolute; right: -26px; top: -62px; width: 104px; height: 106px; filter: drop-shadow(0 10px 24px rgb(34 211 238 / .35)); }
+  .mascote > svg { width: 100%; height: 100%; }
+  .mascote .hat { left: 6px; top: -26px; width: 82px; height: 62px; transform: rotate(-12deg); }
 
   /* decoração de Natal */
-  .lights { display: none; position: absolute; left: 0; top: 72px; width: 100%; height: 130px; pointer-events: none; z-index: 1; }
+  .lights { display: none; position: absolute; left: 0; top: 72px; width: 100%; height: 130px; pointer-events: none; z-index: 2; }
   .natal .lights { display: block; }
   .snow { display: none; position: fixed; inset: 0; z-index: 5; pointer-events: none; }
   .natal .snow { display: block; }
 
-  /* canais: a parte de neve */
-  .canais { background: var(--neve); color: var(--tinta); padding: 96px 0 110px; }
-  .canais .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26em); gap: 24px 64px; align-items: end; }
-  .canais .intro p { color: var(--apagado-neve); font-size: 18px; }
-  .canais code { font: inherit; font-weight: 600; color: var(--tinta); }
-  .lista { list-style: none; padding: 0; margin-top: 56px; border-top: 2px solid var(--tinta); }
-  .lista li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26em); gap: 8px 64px; align-items: start; padding: 22px 0 24px; border-bottom: 1px solid #c9d4d4; }
-  .lista h3 { font: 800 clamp(30px, 3.6vw, 44px)/1 var(--grande); letter-spacing: 0; overflow-wrap: anywhere; }
-  .lista h3 span { color: #8b9c97; font-weight: 800; margin-right: .08em; }
-  .lista p { color: var(--apagado-neve); padding-top: 6px; }
+  /* recursos em linhas alternadas */
+  .recursos { padding: 110px 0 40px; }
+  .recursos > .wrap > h2 { text-align: center; max-width: 16em; margin: 0 auto; }
+  .recursos > .wrap > p { text-align: center; color: var(--apagado); margin: 14px auto 0; max-width: 34em; font-size: 18px; }
+  .linha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: center; padding: 72px 0; }
+  .linha:nth-of-type(even) .texto { order: 2; }
+  .linha .texto p { margin-top: 14px; color: var(--apagado); max-width: 30em; }
+  .linha .texto ul { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .linha .texto li { display: flex; gap: 10px; }
+  .linha .texto li::before { content: "⚡"; }
+  .quadro { padding: 22px; border-radius: 18px; background: linear-gradient(160deg, var(--card-2), var(--card)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); }
+  .dcmini { border-radius: 12px; background: var(--dc); padding: 14px; font-size: 14px; }
+  .canais-lista { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 18px; color: #b5b9c9; }
+  .canais-lista li { padding: 5px 8px; break-inside: avoid; }
+  .canais-lista b { display: block; color: #fff; font-size: 12px; margin: 8px 0 2px; }
+  .ranking { display: grid; gap: 8px; }
+  .ranking div { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--dc-2); color: #dcdfe8; }
+  .barra { height: 8px; border-radius: 4px; background: #11121a; overflow: hidden; margin-top: 6px; }
+  .barra i { display: block; height: 100%; background: linear-gradient(90deg, var(--ciano), #818cf8); }
 
-  /* novidades e perguntas, de volta à noite */
-  .noite { padding: 104px 0; }
-  .noite .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; }
-  .noite h2 { margin-bottom: 36px; }
+  /* novidades e perguntas */
+  .extras { padding: 80px 0 110px; }
+  .extras .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .caixa { padding: 34px; border-radius: 20px; background: var(--ceu-2); box-shadow: inset 0 0 0 1px var(--linha); }
+  .caixa h2 { font-size: 32px; margin-bottom: 18px; }
   .news { list-style: none; padding: 0; }
-  .news li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 2px 18px; padding: 18px 0; border-top: 1px solid var(--linha); }
-  .news time { grid-row: span 2; color: var(--raio); font-weight: 600; font-size: 15px; padding-top: 2px; }
-  .news h3 { font: 600 17px/1.4 var(--corpo); }
-  .news p { color: var(--apagado); font-size: 16px; }
+  .news li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 2px 14px; padding: 14px 0; border-top: 1px solid var(--linha); }
+  .news time { grid-row: span 2; color: var(--ciano); font-weight: 600; font-size: 15px; }
+  .news h3 { font: 600 16px/1.4 var(--corpo); }
+  .news p { color: var(--apagado); font-size: 15px; }
   .faq details { border-top: 1px solid var(--linha); }
-  .faq summary { display: flex; justify-content: space-between; gap: 16px; padding: 18px 0; cursor: pointer; font-weight: 600; list-style: none; }
+  .faq summary { display: flex; justify-content: space-between; gap: 16px; padding: 15px 0; cursor: pointer; font-weight: 600; list-style: none; }
   .faq summary::-webkit-details-marker { display: none; }
-  .faq summary::after { content: "+"; color: var(--raio); font: 900 26px/.8 var(--grande); transition: transform .2s; }
+  .faq summary::after { content: "+"; color: var(--ciano); font: 700 22px/1 var(--titulo); transition: transform .2s; }
   .faq details[open] summary::after { transform: rotate(45deg); }
-  .faq details p { padding: 0 0 20px; color: var(--apagado); max-width: 36em; }
-  .faq a, .news a { color: var(--texto); }
+  .faq details p { padding-bottom: 16px; color: var(--apagado); font-size: 16px; }
 
-  footer { background: color-mix(in srgb, var(--noite) 70%, #000); padding: 56px 0 40px; color: var(--apagado); font-size: 15px; }
-  footer .chamada { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px; padding-bottom: 36px; border-bottom: 1px solid var(--linha); }
-  footer .chamada p { font: 800 clamp(28px, 3.4vw, 40px)/1 var(--grande); color: var(--texto); }
-  footer .base { display: flex; flex-wrap: wrap; gap: 12px 26px; padding-top: 24px; }
-  footer .base a { text-decoration: none; }
-  footer .base a:hover { color: var(--texto); }
+  /* chamada final */
+  .final { padding: 0 0 100px; }
+  .cartao { position: relative; padding: 72px 32px 56px; border-radius: 24px; text-align: center; overflow: hidden;
+    background: radial-gradient(70% 120% at 50% 120%, #2a3a9a 0%, transparent 70%), linear-gradient(180deg, #19235a, #121a48); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+  .cartao h2 { max-width: 14em; margin: 0 auto 26px; }
+  .cartao .mascote { position: relative; right: auto; top: auto; display: block; width: 96px; height: 98px; margin: 0 auto 18px; }
+  .cartao .mascote .hat { left: 4px; top: -24px; width: 76px; height: 57px; }
+
+  footer { border-top: 1px solid var(--linha); padding: 36px 0 44px; color: var(--apagado); font-size: 15px; }
+  footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; }
+  footer .logo { font-size: 18px; color: var(--texto); margin-right: 10px; }
+  footer .logo > svg { width: 28px; height: 28px; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+  footer a { text-decoration: none; }
+  footer nav a:hover { color: var(--texto); }
   footer .copy { margin-left: auto; }
   .visits[hidden] { display: none; }
 
-  @media (max-width: 900px) {
+  @media (max-width: 1000px) {
     .top nav { display: none; }
-    .top .btn { margin-left: auto; }
-    .abertura .sobre, .canais .intro, .lista li, .noite .wrap { grid-template-columns: minmax(0, 1fr); }
-    .noite .wrap { gap: 64px; }
+    .abertura .wrap, .linha, .extras .wrap { grid-template-columns: minmax(0, 1fr); }
+    .linha { gap: 32px; padding: 48px 0; }
+    .linha:nth-of-type(even) .texto { order: 0; }
+    .demo { margin-top: 40px; }
     .lights { height: 110px; }
-    .natal .abertura { padding-top: 130px; }
+    .natal .abertura { padding-top: 132px; }
   }
   @media (max-width: 600px) {
     body { font-size: 16px; }
-    .abertura { padding-bottom: 96px; }
-    .lead { font-size: 18px; }
+    .abertura { padding-bottom: 120px; }
     .acoes .btn { width: 100%; }
-    .canais, .noite { padding: 72px 0; }
+    .dc { grid-template-columns: minmax(0, 1fr); height: 420px; }
+    .dc ul { display: none; }
+    .mascote { right: -4px; top: -56px; width: 80px; height: 82px; }
+    .mascote .hat { width: 64px; height: 48px; top: -20px; }
+    .caixa { padding: 24px; }
+    .canais-lista { columns: 1; }
     footer .copy { margin-left: 0; }
+    .top .wrap { gap: 12px; }
+    .top .btn { padding: 0 14px; }
   }
-  @media (max-width: 360px) { .top .btn { display: none; } }
+  @media (max-width: 370px) { .top .btn { display: none; } }
   @media (prefers-reduced-motion: reduce) { .snow { display: none !important; } * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="bolt" viewBox="0 0 20 28"><path d="M12.5 0 1 16h7.2L6.6 28 19 11h-7.4z" fill="currentColor"/></symbol>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="rhead" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f3f52"/><stop offset="1" stop-color="#16161f"/></linearGradient>
+  <linearGradient id="rneon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
+  <linearGradient id="rpod" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#3b0764"/></linearGradient>
+  <linearGradient id="rraio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef08a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+  <linearGradient id="gv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a63"/><stop offset=".6" stop-color="#e11d2e"/><stop offset="1" stop-color="#b3121f"/></linearGradient>
+  <linearGradient id="gt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d81a2b"/><stop offset="1" stop-color="#8f0c17"/></linearGradient>
+  <radialGradient id="gp" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".75" stop-color="#eef2f7"/><stop offset="1" stop-color="#cfd8e4"/></radialGradient>
+ </defs><symbol id="robo" viewBox="60 20 392 400">
+  <rect x="249" y="104" width="14" height="56" rx="5" fill="#2a2a38"/>
+  <path d="M268 30 L226 98 L254 98 L240 150 L290 72 L260 72 L276 30 Z" fill="url(#rraio)"/>
+  <rect x="72" y="226" width="62" height="124" rx="18" fill="url(#rpod)"/><rect x="378" y="226" width="62" height="124" rx="18" fill="url(#rpod)"/>
+  <rect x="90" y="252" width="8" height="72" rx="4" fill="#22d3ee"/><rect x="414" y="252" width="8" height="72" rx="4" fill="#22d3ee"/>
+  <rect x="110" y="156" width="292" height="252" rx="58" fill="url(#rhead)"/>
+  <rect x="110" y="156" width="292" height="252" rx="58" fill="none" stroke="url(#rneon)" stroke-width="8"/>
+  <circle cx="140" cy="186" r="6" fill="#55556a"/><circle cx="372" cy="186" r="6" fill="#55556a"/><circle cx="140" cy="378" r="6" fill="#55556a"/><circle cx="372" cy="378" r="6" fill="#55556a"/>
+  <path d="M146 222 Q256 196 366 222 L366 330 Q256 352 146 330 Z" fill="#0b0b14" stroke="#2e2e40" stroke-width="4"/>
+  <path d="M176 262 L238 280 L232 298 L182 290 Z M336 262 L274 280 L280 298 L330 290 Z" fill="#22d3ee"/>
+  <path d="M190 272 L222 281 L220 288 L194 284 Z M322 272 L290 281 L292 288 L318 284 Z" fill="#ecfeff"/>
+  <path d="M226 320 Q262 332 290 312" fill="none" stroke="#a855f7" stroke-width="8" stroke-linecap="round"/>
+  <rect x="232" y="354" width="48" height="38" rx="10" fill="#0b0b14" stroke="url(#rneon)" stroke-width="3"/>
+  <path d="M248 384 V362 h10 a7 7 0 0 1 0 14 h-10 M257 376 l8 8" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+ </symbol><symbol id="gorro" viewBox="0 0 128 96">
+  <path d="M14 68 C18 40 36 17 63 11 C83 7 99 13 105 25 L96 68 Z" fill="url(#gv)"/>
+  <path d="M90 15 C106 14 118 27 119 47 C119 52 118 56 116 59 L107 58 C108 44 103 33 93 29 Z" fill="url(#gt)"/>
+  <path d="M30 50 C36 34 48 22 64 17" stroke="#fff" stroke-opacity=".3" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <g fill="url(#gp)"><rect x="9" y="62" width="88" height="20" rx="10"/><circle cx="12.0" cy="64.1" r="6.2"/><circle cx="18.5" cy="62.9" r="6.2"/><circle cx="25.0" cy="65.1" r="6.2"/><circle cx="31.5" cy="63.9" r="6.2"/><circle cx="38.0" cy="63.1" r="6.2"/><circle cx="44.5" cy="65.2" r="6.2"/><circle cx="51.0" cy="63.6" r="6.2"/><circle cx="57.5" cy="63.3" r="6.2"/><circle cx="64.0" cy="65.2" r="6.2"/><circle cx="70.5" cy="63.4" r="6.2"/><circle cx="77.0" cy="63.5" r="6.2"/><circle cx="83.5" cy="65.2" r="6.2"/><circle cx="90.0" cy="63.2" r="6.2"/><circle cx="15" cy="79.2" r="5.6"/><circle cx="22" cy="79.0" r="5.6"/><circle cx="29" cy="79.3" r="5.6"/><circle cx="36" cy="79.9" r="5.6"/><circle cx="43" cy="80.6" r="5.6"/><circle cx="50" cy="81.0" r="5.6"/><circle cx="57" cy="80.9" r="5.6"/><circle cx="64" cy="80.4" r="5.6"/><circle cx="71" cy="79.7" r="5.6"/><circle cx="78" cy="79.1" r="5.6"/><circle cx="85" cy="79.0" r="5.6"/></g>
+  <path d="M14 79 Q53 86 92 79" stroke="#b9c4d4" stroke-opacity=".7" stroke-width="2" fill="none"/>
+  <g fill="url(#gp)"><circle cx="112" cy="62" r="10"/><circle cx="105" cy="57" r="5.5"/><circle cx="119" cy="56" r="5.5"/><circle cx="119" cy="68" r="5.5"/><circle cx="106" cy="68" r="5.5"/></g>
+ </symbol>
+  <symbol id="dclogo" viewBox="0 0 24 24"><path fill="currentColor" d="M19.6 5.2A17 17 0 0 0 15.4 4l-.5 1a16 16 0 0 0-5.8 0L8.6 4a17 17 0 0 0-4.2 1.3C1.7 9.2 1 13 1.3 16.8A17 17 0 0 0 6.5 19.4l1.1-1.7a11 11 0 0 1-1.7-.8l.4-.3a12 12 0 0 0 11.4 0l.4.3-1.7.8 1.1 1.7a17 17 0 0 0 5.2-2.6c.4-4.4-.7-8.2-3.1-11.6ZM8.7 14.5c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Zm6.6 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Z"/></symbol>
 </svg>
 <canvas class="snow" aria-hidden="true"></canvas>
 
 <header class="top">
   <div class="wrap">
-    <a class="marca" href="#" aria-label="Randolinha, início"><svg aria-hidden="true"><use href="#bolt"/></svg></a>
+    <a class="logo" href="#"><svg aria-hidden="true"><use href="#robo"/></svg>Randolinha</a>
     <nav aria-label="Seções">
-      <a href="#canais">O que ele faz</a>
+      <a href="#recursos">Recursos</a>
       <a href="#novidades">Novidades</a>
+      <a href="#perguntas">Perguntas</a>
       <a href="https://discord.gg/2s4Hn273Kn">Suporte</a>
     </nav>
-    <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor</a>
+    <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao Discord</a>
   </div>
 </header>
 <canvas class="lights" aria-hidden="true"></canvas>
 
 <main>
-  <div class="abertura">
+  <section class="abertura">
+    <div class="planeta" aria-hidden="true"></div>
     <div class="wrap">
-      <h1 class="nome"><span>Randolinha<svg class="hat" viewBox="0 0 30 26" aria-hidden="true"><path d="M3 20 C6 9 13 2 22 3 C26 4 27 9 26 13 C24 10 20 9 17 11 C13 13 12 17 12 20 Z" fill="#e63946"/><rect x="1" y="18" width="16" height="6" rx="3" fill="#f4f6f8"/><circle cx="26" cy="14" r="3.6" fill="#f4f6f8"/></svg></span></h1>
-      <div class="sobre">
-        <div>
-          <p class="status" id="status" role="status" hidden><i aria-hidden="true"></i><span></span></p>
-          <p class="lead"><b>Um bot de Discord em português.</b> Monta o servidor com um /setup e cuida de quem entra, dos tickets, da moderação e dos níveis. Grátis.</p>
-        </div>
+      <div>
+        <p class="status" id="status" role="status" hidden><i aria-hidden="true"></i><span></span></p>
+        <h1 class="nome">Randolinha<svg class="hat" aria-hidden="true"><use href="#gorro"/></svg></h1>
+        <p class="slogan">O bot que deixa o seu servidor do Discord em ordem</p>
+        <p class="lead">O Randolinha monta os canais com um /setup e cuida de quem entra, dos tickets, da moderação, dos níveis e das calls. Tudo em português.</p>
         <div class="acoes">
-          <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor</a>
-          <a href="#canais">Ver o que ele faz</a>
+          <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands"><svg aria-hidden="true"><use href="#dclogo"/></svg>Adicionar ao Discord</a>
+          <span class="gratis">Grátis, sem plano pago</span>
         </div>
       </div>
-    </div>
-    <svg class="monte" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70V44c90-16 170-30 270-22s150 26 250 22 170-36 290-34 170 30 290 28 200-30 340-18v50z" fill="currentColor"/></svg>
-  </div>
 
-  <section class="canais" id="canais">
-    <div class="wrap">
-      <div class="intro">
-        <h2>O que aparece no seu servidor</h2>
-        <p>O <code>/setup</code> cria estes canais e os cargos. No modo <code>Escolher canais</code> você marca só os que quer, e o resto fica como está.</p>
+      <div class="demo">
+        <div class="mascote" aria-hidden="true"><svg><use href="#robo"/></svg><svg class="hat"><use href="#gorro"/></svg></div>
+        <div class="dc">
+          <ul aria-hidden="true"><li data-canal="entrada" class="on"># entrada</li><li data-canal="tickets"># abrir-ticket</li><li data-canal="niveis"># subiu-de-nível</li><li data-canal="calls">🔊 Criar call</li><li data-canal="moderacao"># advertências</li></ul>
+<div class="painel" role="tabpanel" id="painel-entrada" aria-labelledby="aba-entrada"><p class="canal-topo"># entrada</p><div class="msgs"><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 20:10</small></p><div class="embed"><p class="t">📋 Formulário de entrada</p><p>Para liberar o servidor, conte quem você é. A equipe analisa e responde rapidinho.</p><span class="botao azul">📝 Preencher formulário</span></div></div></div><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 20:14</small></p><div class="embed verde"><p class="t">✅ Formulário aprovado</p><p><b>mari</b> foi aprovada por <b>leo</b> e ganhou o cargo <b>Membro</b>.</p></div></div></div></div></div>
+<div class="painel" role="tabpanel" id="painel-tickets" aria-labelledby="aba-tickets" hidden><p class="canal-topo"># abrir-ticket</p><div class="msgs"><div class="msg"><span class="av" style="background:#3b82f6">L</span><div><p class="quem">leo <small>hoje às 21:02</small></p><p>preciso de ajuda com um cargo</p></div></div><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 21:02</small></p><div class="embed"><p class="t">🎫 Ticket #12</p><p>Um membro da equipe já vem te atender.</p><span class="botao">🙋 Reivindicar</span> <span class="botao vermelho">🔒 Encerrar</span></div></div></div><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 21:03</small></p><p>🙋 <b>mari</b> reivindicou este ticket e vai te atender, <b>@leo</b>!</p></div></div></div></div>
+<div class="painel" role="tabpanel" id="painel-niveis" aria-labelledby="aba-niveis" hidden><p class="canal-topo"># subiu-de-nível</p><div class="msgs"><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 22:40</small></p><p>🎉 <b>@leo</b> subiu para o <b>nível 10</b>! Ganhou o cargo <b>⭐ Nível 10</b> ⚡</p></div></div><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 23:05</small></p><p>🎉 <b>@mari</b> subiu para o <b>nível 5</b>! Ganhou o cargo <b>⭐ Nível 5</b> ⚡</p></div></div></div></div>
+<div class="painel" role="tabpanel" id="painel-calls" aria-labelledby="aba-calls" hidden><p class="canal-topo">🔊 Criar call</p><div class="msgs"><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 19:30</small></p><div class="embed"><p class="t">🔊 Criar call</p><p>Nome da call: <b>squad do leo</b><br>Limite de pessoas: <b>5</b></p></div></div></div><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 19:30</small></p><p>✅ Call <b>🔊 squad do leo</b> criada (até 5 pessoas)! Já te levei para lá.</p></div></div></div></div>
+<div class="painel" role="tabpanel" id="painel-moderacao" aria-labelledby="aba-moderacao" hidden><p class="canal-topo"># advertências</p><div class="msgs"><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 18:12</small></p><div class="embed amarelo"><p class="t">⚠️ 2ª advertência</p><p><b>@caio</b> recebeu uma advertência (<b>2/3</b>).<br>Motivo: spam no #geral</p></div></div></div><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 18:12</small></p><p>Na 3ª advertência ele é banido sozinho, e o aviso vai para o #banidos.</p></div></div></div></div>
+        </div>
+        <div class="abas" role="tablist" aria-label="Veja o Randolinha em ação"><button role="tab" id="aba-entrada" aria-controls="painel-entrada" aria-selected="true">Entrada</button><button role="tab" id="aba-tickets" aria-controls="painel-tickets" aria-selected="false" tabindex="-1">Tickets</button><button role="tab" id="aba-niveis" aria-controls="painel-niveis" aria-selected="false" tabindex="-1">Níveis</button><button role="tab" id="aba-calls" aria-controls="painel-calls" aria-selected="false" tabindex="-1">Calls</button><button role="tab" id="aba-moderacao" aria-controls="painel-moderacao" aria-selected="false" tabindex="-1">Moderação</button></div>
       </div>
-      <ul class="lista">
-        <li><h3><span>#</span>entrada</h3><p>Quem chega preenche um formulário com nome, idade e o que gostou do servidor. A equipe aprova ou recusa com um botão.</p></li>
-        <li><h3><span>#</span>abrir-ticket</h3><p>Um menu abre um canal privado de ajuda. Quem da equipe reivindicar o ticket ganha pontos na semana.</p></li>
-        <li><h3><span>#</span>subiu-de-nível</h3><p>Conversar e ficar em call dá XP. Nos níveis 5, 10, 20, 30 e 50 vem um cargo novo.</p></li>
-        <li><h3><span>+</span>Criar call</h3><p>Entre, escolha o nome e o limite de pessoas, e a call é sua. Ela some quando todo mundo sai.</p></li>
-        <li><h3><span>#</span>advertências</h3><p>A terceira advertência é ban. Também tem castigo, <code>/upar</code> e <code>/rebaixar</code> para a equipe.</p></li>
-        <li><h3><span>#</span>não-escreva-aqui</h3><p>Uma armadilha contra raid: conta de spam que escreve nesse canal é expulsa na hora.</p></li>
-      </ul>
     </div>
   </section>
 
-  <section class="noite">
+  <section class="recursos" id="recursos">
     <div class="wrap">
-      <div id="novidades">
+      <h2>Tudo o que o seu servidor precisa, num bot só</h2>
+      <p>Os comandos aparecem quando você digita / no Discord. O /ajuda mostra a lista completa.</p>
+
+      <div class="linha">
+        <div class="texto">
+          <h3>Monta o servidor com um comando</h3>
+          <p>O /setup cria as categorias, os canais, os cargos e os painéis. Já tem servidor pronto? No modo Escolher canais você marca só o que quer.</p>
+          <ul><li>Atualiza sem apagar o que já existe</li><li>Mensagens de boas-vindas e de saída</li><li>Ajustes finos com /configurar</li></ul>
+        </div>
+        <div class="quadro" aria-hidden="true"><div class="dcmini"><ul class="canais-lista">
+          <li><b>📥 Chegou agora?</b></li><li># boas-vindas</li><li># entrada</li><li># volte-sempre</li>
+          <li><b>🎫 Precisa de ajuda?</b></li><li># abrir-ticket</li>
+          <li><b>🏆 Níveis e calls</b></li><li># subiu-de-nível🆙</li><li>🔊 ➕ Criar call</li>
+          <li><b>💬 Conversa</b></li><li># geral</li><li># memes😂</li><li># clipes🎮</li>
+        </ul></div></div>
+      </div>
+
+      <div class="linha">
+        <div class="texto">
+          <h3>Tickets com pontos para a equipe</h3>
+          <p>Quem precisa de ajuda abre um ticket e ganha um canal privado. Quem da equipe reivindicar ganha pontos, e o ranking zera toda segunda.</p>
+          <ul><li>Só a equipe e quem abriu veem o ticket</li><li>Trava contra farm de pontos</li><li>Conversa salva para consultar depois</li></ul>
+        </div>
+        <div class="quadro" aria-hidden="true"><div class="dcmini">
+          <p class="quem" style="margin-bottom:10px">🏆 Ranking de pontos da semana</p>
+          <div class="ranking"><div><span>🥇</span>mari<span>120 pts</span></div><div><span>🥈</span>leo<span>90 pts</span></div><div><span>🥉</span>bia<span>60 pts</span></div></div>
+        </div></div>
+      </div>
+
+      <div class="linha">
+        <div class="texto">
+          <h3>Níveis que dão cargo</h3>
+          <p>Conversar e ficar em call com a galera dá XP. Nos níveis 5, 10, 20, 30 e 50 vem um cargo novo, e quem sobe aparece no #subiu-de-nível.</p>
+          <ul><li>/perfil mostra o nível e o tempo em call</li><li>/ranking-xp com o top 10</li><li>Calls temporárias com nome e limite</li></ul>
+        </div>
+        <div class="quadro" aria-hidden="true"><div class="dcmini">
+          <div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">leo</p><p>Nível <b style="color:#fff">10</b>, 10.240 XP e 14h em call</p><div class="barra"><i style="width:62%"></i></div></div></div>
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="extras">
+    <div class="wrap">
+      <div class="caixa" id="novidades">
         <h2>Novidades</h2>
         <ol class="news">
           <li><time datetime="2026-12-17">17 dez</time><h3>Site e status ao vivo</h3><p>Esta página mostra se o bot está online agora.</p></li>
@@ -212,7 +340,7 @@
           <li><time datetime="2026-12-09">9 dez</time><h3>Níveis e calls temporárias</h3><p>Cargos por nível, o #subiu-de-nível e a Criar call com nome e limite.</p></li>
         </ol>
       </div>
-      <div id="perguntas" class="faq">
+      <div class="caixa faq" id="perguntas">
         <h2>Perguntas</h2>
         <details><summary>Quanto custa?</summary><p>Nada. Todos os comandos são grátis.</p></details>
         <details><summary>Por que ele pede administrador?</summary><p>Para criar canais e cargos no /setup. Depois, arraste o cargo dele para cima de Membro e Equipe.</p></details>
@@ -223,25 +351,54 @@
       </div>
     </div>
   </section>
+
+  <section class="final">
+    <div class="wrap">
+      <div class="cartao">
+        <div class="mascote" aria-hidden="true"><svg><use href="#robo"/></svg><svg class="hat"><use href="#gorro"/></svg></div>
+        <h2>Coloque o Randolinha no seu servidor</h2>
+        <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands"><svg aria-hidden="true"><use href="#dclogo"/></svg>Adicionar ao Discord</a>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <div class="chamada">
-      <p>Coloque o Randolinha no seu servidor</p>
-      <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor</a>
-    </div>
-    <div class="base">
+    <a class="logo" href="#"><svg aria-hidden="true"><use href="#robo"/></svg>Randolinha</a>
+    <nav aria-label="Links">
       <a href="https://discord.gg/2s4Hn273Kn">Servidor de suporte</a>
       <a href="https://github.com/LukasDevBR/randolinha">GitHub</a>
       <a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/TERMOS.md">Termos de uso</a>
       <a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/PRIVACIDADE.md">Privacidade</a>
-      <span class="visits" id="visits" hidden></span>
-      <span class="copy">© 2026 lukasdevbr</span>
-    </div>
+    </nav>
+    <span class="visits" id="visits" hidden></span>
+    <span class="copy">© 2026 lukasdevbr</span>
   </div>
 </footer>
 
+<script>
+  // abas do Discord de exemplo (as setas também trocam de aba)
+  const botoes = [...document.querySelectorAll('.abas [role="tab"]')];
+  const escolher = (b, foco) => {
+    for (const x of botoes) {
+      const sim = x === b;
+      x.setAttribute('aria-selected', sim);
+      x.tabIndex = sim ? 0 : -1;
+      document.getElementById(x.getAttribute('aria-controls')).hidden = !sim;
+    }
+    const id = b.id.replace('aba-', '');
+    for (const li of document.querySelectorAll('.dc li')) li.classList.toggle('on', li.dataset.canal === id);
+    if (foco) b.focus();
+  };
+  botoes.forEach((b, i) => {
+    b.addEventListener('click', () => escolher(b));
+    b.addEventListener('keydown', (e) => {
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (d) { e.preventDefault(); escolher(botoes[(i + d + botoes.length) % botoes.length], true); }
+    });
+  });
+</script>
 <script data-goatcounter="https://randolinha.goatcounter.com/count" async src="https://gc.zgo.at/count.v4.js" integrity="sha384-nRw6qfbWyJha9LhsOtSb2YJDyZdKvvCFh0fJYlkquSFjUxp9FVNugbfy8q1jdxI+" crossorigin="anonymous"></script>
 <script>
   // contador de visitas (GoatCounter, sem cookies); some se o serviço não responder
