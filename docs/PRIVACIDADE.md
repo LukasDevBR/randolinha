@@ -1,6 +1,6 @@
 # Política de Privacidade
 
-Última atualização: 9 de dezembro de 2026
+Última atualização: 17 de dezembro de 2026
 
 **Resumo**
 
@@ -62,6 +62,8 @@ Quando o Randolinha é removido de um servidor, todos os dados daquele servidor 
 Os dados ficam num computador próprio do criador do Randolinha, no Brasil, protegidos por senha e acessíveis só a ele. Não são vendidos, alugados nem usados para propaganda, e não são enviados a outras empresas.
 
 O Randolinha funciona dentro do Discord, então tudo o que acontece no bot também passa pelo Discord, que segue a [política de privacidade dele](https://discord.com/privacy). Os dados podem ser entregues a autoridades quando a lei exigir.
+
+O site do Randolinha conta as visitas com o [GoatCounter](https://www.goatcounter.com), que não usa cookies e não guarda dados que identifiquem quem visitou: só a página aberta, de onde a pessoa veio e o tipo de aparelho. O total de visitas aparece no rodapé do site.
 
 ## 6. Mensagens privadas
 

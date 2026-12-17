@@ -128,6 +128,7 @@
   footer a { color: var(--soft); text-decoration: none; }
   footer a:hover { color: var(--text); }
   footer .copy { margin-left: auto; }
+  .visits[hidden] { display: none; }
 
   @media (max-width: 960px) {
     .hero .wrap, .split { grid-template-columns: minmax(0, 1fr); gap: 48px; }
@@ -265,11 +266,24 @@
       <a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/TERMOS.md">Termos de uso</a>
       <a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/PRIVACIDADE.md">Privacidade</a>
     </nav>
+    <span class="visits" id="visits" hidden></span>
     <span class="copy">© 2026 lukasdevbr</span>
   </div>
 </footer>
 
+<script data-goatcounter="https://randolinha.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
+  // contador de visitas (GoatCounter, sem cookies); some se o serviço não responder
+  fetch('https://randolinha.goatcounter.com/counter/TOTAL.json')
+    .then((r) => r.ok ? r.json() : null)
+    .then((d) => {
+      const n = d && Number(String(d.count).replace(/\D/g, ''));
+      if (!n) return;
+      const el = document.getElementById('visits');
+      el.textContent = n.toLocaleString('pt-BR') + (n === 1 ? ' visita' : ' visitas');
+      el.hidden = false;
+    }).catch(() => {});
+
   // borda do topo só depois de rolar
   const bar = document.querySelector('.top');
   addEventListener('scroll', () => bar.classList.toggle('is-scrolled', scrollY > 8), { passive: true });
