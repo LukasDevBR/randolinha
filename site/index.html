@@ -115,6 +115,18 @@
   .close__word { font-size: clamp(48px, 11.5vw, 168px); line-height: 1; padding-top: .06em; }
   @media (max-width: 639px) { .close--word .btn { width: 100%; white-space: normal; } }
   @media (max-width: 359px) { .nav:not(.is-open) .nav__bar > .nav__actions { display: none; } }
+  .status-note { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 var(--s-5); padding: 8px 14px; border-radius: 14px; background: rgb(255 176 32 / .12); box-shadow: inset 0 0 0 1px rgb(255 176 32 / .35); color: var(--ink); }
+  .status-note[hidden] { display: none; }
+  .status-note i { width: 8px; height: 8px; border-radius: 50%; background: #ffb020; flex: none; }
+  .status-note.is-off { background: rgb(255 77 77 / .12); box-shadow: inset 0 0 0 1px rgb(255 77 77 / .4); }
+  .status-note.is-off i { background: #ff4d4d; }
+  .news { list-style: none; margin: 0; padding: 0; display: grid; }
+  .news li { display: grid; grid-template-columns: 120px minmax(0, 1fr); column-gap: var(--s-5); padding: var(--s-5) 0; border-top: 1px solid var(--line); }
+  .news li:last-child { border-bottom: 1px solid var(--line); }
+  .news time { grid-row: 1 / 3; font: 400 var(--t-small)/1.6 var(--font-mono); color: var(--muted); }
+  .news h3 { margin: 0; font-size: 18px; }
+  .news p { margin: 4px 0 0; }
+  @media (max-width: 639px) { .news li { grid-template-columns: minmax(0, 1fr); } .news time { grid-row: auto; } }
   .d-embed--wide { max-width: none; gap: 8px; }
   .d-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 4px; font-size: 13px; }
   .d-fields div { display: grid; gap: 2px; } .d-fields span { color: #c4bfc8; }
@@ -135,7 +147,7 @@
       <div class="nav__item"><a class="nav__link" href="#setup">Setup</a></div>
       <div class="nav__item"><a class="nav__link" href="#recursos">Recursos</a></div>
       <div class="nav__item"><a class="nav__link" href="#moderacao">Moderação</a></div>
-      <div class="nav__item"><a class="nav__link" href="#criador">Criador</a></div>
+      <div class="nav__item"><a class="nav__link" href="#novidades">Novidades</a></div>
       <div class="nav__item"><a class="nav__link" href="#perguntas">Perguntas</a></div>
     </nav>
     <div class="nav__actions">
@@ -151,6 +163,7 @@
   <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
+        <p class="hero-notice status-note" id="status" role="status" hidden><i aria-hidden="true"></i><span></span></p>
         <h1 id="hero-h">Bot de Discord para servidores brasileiros</h1>
         <p class="hero__lead">O Randolinha monta os canais e os cargos com um <b>/setup</b>, recebe quem chega com formulário e cuida dos tickets, da moderação e dos níveis. É grátis, fala português e já está em 12 servidores.</p>
         <div class="btn-row"><a class="btn btn--primary" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#recursos">Ver os recursos</a></div>
@@ -402,6 +415,25 @@
     </div>
   </section>
 
+  <section class="section" id="novidades" aria-labelledby="novidades-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="section-head span-5 stack-4">
+          <h2 id="novidades-h">Novidades do Randolinha</h2>
+          <p>Tudo o que muda no bot aparece aqui e no canal #novidades dos servidores. Se ele ficar fora do ar, o aviso com o motivo aparece no topo desta página.</p>
+          <a class="link" href="https://github.com/LukasDevBR/randolinha/commits/main">Ver todas as mudanças no GitHub</a>
+        </div>
+        <ol class="news span-6 start-7">
+          <li><time datetime="2026-12-17">17 dez 2026</time><h3>Site novo e /sobre com botão do site</h3><p>O Randolinha ganhou esta página, e o /sobre agora tem o botão Site.</p></li>
+          <li><time datetime="2026-12-15">15 dez 2026</time><h3>Mais gente pode reivindicar tickets</h3><p>Administradores, o cargo da equipe e os cargos da escada de níveis.</p></li>
+          <li><time datetime="2026-12-12">12 dez 2026</time><h3>/setup com o modo Escolher canais</h3><p>Você marca na lista só os canais que quer, e o resto do servidor fica como está.</p></li>
+          <li><time datetime="2026-12-09">9 dez 2026</time><h3>Níveis por XP e calls temporárias</h3><p>Cargos nos níveis 5, 10, 20, 30 e 50, o canal #subiu-de-nível e a Criar call com nome e limite.</p></li>
+          <li><time datetime="2026-12-07">7 dez 2026</time><h3>Call ⚡ Trabalhando 24 horas</h3><p>O bot fica na voz o tempo todo, mudo e surdo.</p></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="perguntas" aria-labelledby="perguntas-h">
     <div class="wrap">
       <div class="grid grid--top">
@@ -438,7 +470,7 @@
           <p class="footer__lede">Bot de Discord brasileiro, feito por Tio.Rafas.</p>
         </div>
         <div class="span-2 footer__col"><h3>Bot</h3><ul><li><a href="#setup">Setup</a></li><li><a href="#recursos">Recursos</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Equipe</h3><ul><li><a href="#moderacao">Moderação</a></li><li><a href="#perguntas">Perguntas</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Equipe</h3><ul><li><a href="#moderacao">Moderação</a></li><li><a href="#perguntas">Perguntas</a></li><li><a href="#novidades">Novidades</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Projeto</h3><ul><li><a href="#criador">Criador</a></li><li><a href="https://github.com/LukasDevBR/randolinha">GitHub</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Legal</h3><ul><li><a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/TERMOS.md">Termos de uso</a></li><li><a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/PRIVACIDADE.md">Privacidade</a></li></ul></div>
       </div>
@@ -449,6 +481,17 @@
   </div>
 </footer>
 
+<script>
+  // status.json: online, offline ou manutencao; o aviso só aparece quando não está online
+  fetch('status.json', { cache: 'no-store' }).then((r) => r.json()).then((s) => {
+    if (!s || s.status === 'online') return;
+    const el = document.getElementById('status');
+    const off = s.status === 'offline';
+    el.classList.toggle('is-off', off);
+    el.querySelector('span').textContent = (off ? 'O Randolinha está offline' : 'O Randolinha está em manutenção') + (s.motivo ? ': ' + s.motivo : '.');
+    el.hidden = false;
+  }).catch(() => {});
+</script>
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
