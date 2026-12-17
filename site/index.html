@@ -1,495 +1,285 @@
 <!doctype html>
-<html lang="pt-BR" data-type="software" data-radius="soft" data-ground="sand" data-buttons="solid" data-motion>
+<html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Randolinha: bot de Discord para servidores brasileiros</title>
-<meta name="description" content="Bot gratuito em português que monta o servidor com um comando e cuida da entrada, dos tickets, da moderação e dos níveis.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Randolinha: bot de Discord para o seu servidor</title>
+<meta name="description" content="Bot de Discord em português: monta o servidor com um comando e cuida da entrada, dos tickets, da moderação e dos níveis.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Randolinha: bot de Discord para servidores brasileiros">
+<meta property="og:title" content="Randolinha: bot de Discord para o seu servidor">
 <meta property="og:description" content="Monta o servidor com um comando e cuida da entrada, dos tickets, da moderação e dos níveis.">
 <meta property="og:image" content="https://lukasdevbr.github.io/randolinha/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0c0a10">
 <link rel="canonical" href="https://lukasdevbr.github.io/randolinha/">
-<meta name="site-kind" content="software">
-<meta name="page-type" content="software">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#121a33">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/system.css">
-<link rel="stylesheet" href="assets/ui/cards.css">
-<link rel="stylesheet" href="assets/motion/motion.css">
-<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
-<link rel="stylesheet" href="assets/layout/layout.css">
-<link rel="stylesheet" href="assets/icons/icon.css">
-<style>:root {
-  --p-bg:#0c0a10; --p-surface:#17131c; --p-ink:#f3eef4; --p-muted:#89858c; --p-accent:#ff3ea5; --p-accent-ink:#0c0a10; --p-action:#ff3ea5; --p-action-ink:#0c0a10;
-  --p-inv-bg:#f3eef4; --p-inv-surface:#e0dbe2; --p-inv-ink:#0c0a10; --p-inv-muted:#58555c; --p-inv-accent:#0c0a10; --p-inv-accent-ink:#f3eef4; --p-inv-action:#0c0a10; --p-inv-action-ink:#f3eef4;
-  --font-display:"Instrument Sans", system-ui, sans-serif; --font-text:"Instrument Sans", system-ui, sans-serif; --font-mono:"DM Mono", ui-monospace, monospace;
-  --display-weight:500; --display-tracking:-0.028em; --display-tracking-xl:-0.036em; --display-stretch:96%; --ly-scale:1.04;
-}</style>
-<link rel="stylesheet" href="assets/ui/base.css">
-<link rel="stylesheet" href="assets/ui/window/fragment.css">
-<link rel="stylesheet" href="assets/ui/chat/fragment.css">
-<link rel="stylesheet" href="assets/ui/notify/fragment.css">
-<link rel="stylesheet" href="assets/ui/checklist/fragment.css">
-<link rel="stylesheet" href="assets/ui/voice/fragment.css">
-<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
-<script src="assets/backgrounds/backgrounds.js"></script>
-<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-<link rel="modulepreload" href="assets/moments/moments.js">
-<link rel="modulepreload" href="assets/moments/lib.js">
-<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-  /* hero: the Discord-like window on a lit ground of the page's own colours */
-  .hero__art { background:
-      radial-gradient(70% 60% at 18% 12%, color-mix(in oklab, var(--p-accent) 22%, var(--p-surface)), transparent 70%),
-      radial-gradient(60% 50% at 90% 100%, color-mix(in oklab, var(--p-accent) 12%, var(--p-bg)), transparent 70%),
-      var(--p-surface); }
-  .hero__art > .ly-piece--note { left: var(--s-6); bottom: var(--s-6); width: 300px; z-index: 2; }
-  .hero__proof { font-size: var(--t-small); color: var(--muted); }
-  .d-win { background: #1b1820; color: #ece8ee; box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 30px 70px -30px rgb(0 0 0 / .8); border-radius: 12px; overflow: hidden; font: 400 14px/1.4 var(--font-text); }
-  .d-win__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 14px; border-bottom: 1px solid rgb(255 255 255 / .07); font-size: 13px; color: #a29da6; }
-  .d-win__dots { display: flex; gap: 6px; } .d-win__dots i { width: 10px; height: 10px; border-radius: 50%; background: #3b3641; }
-  .d-win__body { display: grid; grid-template-columns: 170px 1fr; min-height: 470px; }
-  .d-side { padding: 14px 10px; border-right: 1px solid rgb(255 255 255 / .07); display: grid; align-content: start; gap: 2px; font-size: 13px; color: #a29da6; }
-  .d-side > span { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 7px; white-space: nowrap; overflow: hidden; }
-  .d-side > span.is-on { background: rgb(255 255 255 / .07); color: #fff; font-weight: 500; }
-  .d-side .d-side__label { font-size: 13px; color: #7d7882; height: 26px; margin-top: 8px; text-transform: uppercase; letter-spacing: .04em; font-size: 12px; }
-  .d-main { padding: 16px 18px; display: grid; align-content: start; gap: 14px; min-width: 0; padding-right: var(--ly-cut-room); }
-  .d-main__head { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; padding-bottom: 12px; border-bottom: 1px solid rgb(255 255 255 / .07); }
-  .d-main__head small { font-weight: 400; color: #8c8791; font-size: 13px; }
-  .d-msg { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; font-size: 14px; }
-  .d-av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 600 14px/1 var(--font-text); color: #0c0a10; background: #c9c3cd; }
-  .d-av--bot { background: var(--p-accent); }
-  .d-msg b { font-weight: 600; color: #fff; } .d-msg b .d-tag { margin-left: 6px; }
-  .d-msg time { color: #7d7882; font-size: 12px; margin-left: 6px; }
-  .d-msg p { margin: 2px 0 0; color: #d8d3db; }
-  .d-tag { display: inline-flex; align-items: center; height: 16px; padding: 0 5px; border-radius: 4px; background: var(--p-accent); color: #0c0a10; font-size: 10px; font-weight: 700; vertical-align: 2px; }
-  .d-embed { margin-top: 6px; border-left: 3px solid var(--p-accent); background: rgb(255 255 255 / .04); border-radius: 4px; padding: 10px 12px; display: grid; gap: 4px; max-width: 420px; }
-  .d-embed h5 { margin: 0; font: 600 14px/1.3 var(--font-text); color: #fff; }
-  .d-embed p { margin: 0; color: #c4bfc8; font-size: 13px; }
-  .d-btns { display: flex; gap: 8px; margin-top: 8px; }
-  .d-btn { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 4px; background: #3c3843; color: #fff; font-size: 13px; font-weight: 500; }
-  .d-btn--go { background: #248046; }
-  .d-card { background: #1b1820; color: #ece8ee; border-radius: 12px; padding: 14px 16px; font: 400 14px/1.4 var(--font-text); box-shadow: 0 0 0 1px rgb(255 255 255 / .09), 0 24px 50px -20px rgb(0 0 0 / .8); }
-  .d-card__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .d-card h5 { margin: 0 0 4px; font: 600 14px/1.3 var(--font-text); }
-  .d-chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 99px; font-size: 13px; font-weight: 500; background: rgb(255 62 165 / .16); color: #ff8cc8; white-space: nowrap; }
-  .d-note__line { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; color: #c4bfc8; border-top: 1px solid rgb(255 255 255 / .07); }
-  .d-note__line:first-of-type { border-top: 0; }
-  .d-note__line i { width: 18px; height: 18px; border-radius: 50%; flex: none; display: grid; place-items: center; background: rgb(255 62 165 / .18); color: #ff8cc8; font-style: normal; font-size: 12px; font-weight: 700; }
-  .d-note__line b { font-weight: 500; color: #fff; }
-  @media (max-width: 1023px) { .hero__art > .ly-piece--note { left: var(--s-4); bottom: var(--s-4); width: 270px; } }
-  @media (max-width: 639px) { .d-win__body { grid-template-columns: 1fr; } .d-side { display: none; } }
-
-  /* app-frame (sections-library.md) */
-  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
-  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
-  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
-  .app > .app__pane::after { content: ""; position: absolute; inset: auto 0 0 0; height: 64px; background: linear-gradient(transparent, var(--u-bg)); pointer-events: none; }
-  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
-  @media (max-width: 1023px) {
-    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-    .app > .app__pane--list { max-height: 252px; }
-    .app > .app__pane--list::after { display: none; }
-    .app .ui-win__side { display: none; }
-    .app .ui-win__body { grid-template-columns: minmax(0, 1fr); }
-    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+  :root {
+    --night: #121a33;      /* fundo */
+    --deep: #0d1428;       /* rodapé e janela */
+    --panel: #1b2545;      /* superfícies */
+    --line: #2a3660;
+    --text: #edf0f8;
+    --soft: #a3acc7;
+    --bolt: #ffd23f;       /* ação: o raio do Randolinha */
+    --sky: #7aa2ff;        /* links */
+    --ok: #3ddc97;
+    --bad: #ff6b6b;
+    --display: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "Figtree", system-ui, sans-serif;
+    --wrap: min(1120px, 100% - 48px);
   }
-  @media (max-width: 639px) {
-    .app.ui { grid-template-rows: minmax(0, 1fr); }
-    .app > .app__pane--list { display: none; }
-    .app > .app__pane + .app__pane { border-top: 0; }
-  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body { margin: 0; background: var(--night); color: var(--text); font: 400 17px/1.6 var(--body); -webkit-font-smoothing: antialiased; }
+  a { color: var(--sky); text-underline-offset: 3px; }
+  a:hover { color: var(--text); }
+  :focus-visible { outline: 2px solid var(--bolt); outline-offset: 3px; border-radius: 4px; }
+  h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.05; margin: 0; letter-spacing: -0.02em; }
+  h2 { font-size: clamp(32px, 4.4vw, 52px); }
+  h3 { font-size: 20px; letter-spacing: -0.01em; line-height: 1.25; }
+  p { margin: 0; }
+  .wrap { width: var(--wrap); margin-inline: auto; }
 
-  #recursos .panel { --p-h: 300px; }
-  @media (max-width: 639px) { #recursos .panel { --p-h: 150px; } }
-  .mod-art { display: flex; }
-  .mod-art > .d-win { flex: 1; }
-  @media (min-width: 1024px) { #criador .mod-art { min-height: 600px; } }
-  .mod-art .d-main { padding-right: 18px; }
-  .mod-art > .d-win { height: 100%; }
-  .close__word { font-size: clamp(48px, 11.5vw, 168px); line-height: 1; padding-top: .06em; }
-  @media (max-width: 639px) { .close--word .btn { width: 100%; white-space: normal; } }
-  @media (max-width: 359px) { .nav:not(.is-open) .nav__bar > .nav__actions { display: none; } }
-  .status-note { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 var(--s-5); padding: 8px 14px; border-radius: 14px; background: rgb(255 176 32 / .12); box-shadow: inset 0 0 0 1px rgb(255 176 32 / .35); color: var(--ink); }
-  .status-note[hidden] { display: none; }
-  .status-note i { width: 8px; height: 8px; border-radius: 50%; background: #ffb020; flex: none; }
-  .status-note.is-online { background: rgb(46 204 113 / .12); box-shadow: inset 0 0 0 1px rgb(46 204 113 / .35); }
-  .status-note.is-online i { background: #2ecc71; box-shadow: 0 0 0 4px rgb(46 204 113 / .2); }
-  .status-note.is-offline { background: rgb(255 77 77 / .12); box-shadow: inset 0 0 0 1px rgb(255 77 77 / .4); }
-  .status-note.is-offline i { background: #ff4d4d; }
-  .news { list-style: none; margin: 0; padding: 0; display: grid; }
-  .news li { display: grid; grid-template-columns: 120px minmax(0, 1fr); column-gap: var(--s-5); padding: var(--s-5) 0; border-top: 1px solid var(--line); }
-  .news li:last-child { border-bottom: 1px solid var(--line); }
-  .news time { grid-row: 1 / 3; font: 400 var(--t-small)/1.6 var(--font-mono); color: var(--muted); }
-  .news h3 { margin: 0; font-size: 18px; }
-  .news p { margin: 4px 0 0; }
-  @media (max-width: 639px) { .news li { grid-template-columns: minmax(0, 1fr); } .news time { grid-row: auto; } }
-  .d-embed--wide { max-width: none; gap: 8px; }
-  .d-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 4px; font-size: 13px; }
-  .d-fields div { display: grid; gap: 2px; } .d-fields span { color: #c4bfc8; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 12px; font: 600 16px/1 var(--body); text-decoration: none; transition: transform .15s ease, background-color .15s ease; }
+  .btn:active { transform: translateY(1px); }
+  .btn--main { background: var(--bolt); color: #1a1400; }
+  .btn--main:hover { background: #ffe07a; color: #1a1400; }
+  .btn--ghost { color: var(--text); box-shadow: inset 0 0 0 1.5px var(--line); }
+  .btn--ghost:hover { box-shadow: inset 0 0 0 1.5px var(--soft); color: var(--text); }
+
+  /* topo */
+  .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--night) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid transparent; }
+  .top.is-scrolled { border-bottom-color: var(--line); }
+  .top .wrap { display: flex; align-items: center; gap: 32px; height: 72px; }
+  .logo { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font: 700 20px/1 var(--display); letter-spacing: -0.01em; }
+  .logo svg { width: 28px; height: 28px; }
+  .top nav { display: flex; gap: 28px; margin-left: auto; }
+  .top nav a { color: var(--soft); text-decoration: none; font-weight: 500; }
+  .top nav a:hover { color: var(--text); }
+  .top .btn { min-height: 42px; padding: 0 18px; font-size: 15px; white-space: nowrap; }
+
+  /* abertura */
+  .hero { padding: 72px 0 96px; }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 470px); gap: 64px; align-items: center; }
+  .status { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 28px; padding: 8px 14px; border-radius: 999px; background: var(--panel); color: var(--soft); font-size: 15px; font-weight: 500; }
+  .status[hidden] { display: none; }
+  .status i { width: 9px; height: 9px; border-radius: 50%; background: var(--soft); flex: none; }
+  .status.is-online i { background: var(--ok); box-shadow: 0 0 0 0 rgb(61 220 151 / .6); animation: pulse 2.4s ease-out infinite; }
+  .status.is-online { color: var(--text); }
+  .status.is-offline i { background: var(--bad); }
+  .status.is-offline, .status.is-manutencao { color: var(--text); }
+  .status.is-manutencao i { background: var(--bolt); }
+  @keyframes pulse { to { box-shadow: 0 0 0 9px rgb(61 220 151 / 0); } }
+  .hero h1 { font-size: clamp(46px, 7vw, 92px); font-weight: 800; letter-spacing: -0.035em; line-height: .95; max-width: 11ch; }
+  .hero h1 .bolt { display: inline-block; width: .62em; height: .9em; vertical-align: -0.08em; margin-left: .08em; }
+  .lead { margin-top: 28px; max-width: 34em; font-size: 20px; color: var(--soft); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+
+  /* janela do Discord */
+  .dc { background: var(--deep); border-radius: 18px; box-shadow: 0 0 0 1px var(--line), 0 40px 80px -40px rgb(0 0 0 / .7); font-size: 15px; overflow: hidden; }
+  .dc__bar { display: flex; align-items: center; gap: 8px; padding: 14px 18px; border-bottom: 1px solid var(--line); color: var(--soft); font-weight: 600; }
+  .dc__bar b { color: var(--text); font-weight: 600; }
+  .dc__body { display: grid; gap: 18px; padding: 20px 18px 22px; }
+  .msg { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; }
+  .av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #3a4670; color: var(--text); font-weight: 600; }
+  .av--bot { background: var(--bolt); }
+  .av--bot svg { width: 18px; height: 18px; }
+  .who { font-weight: 600; } .who small { margin-left: 8px; color: var(--soft); font-weight: 400; font-size: 13px; }
+  .tag { margin-left: 6px; padding: 1px 5px; border-radius: 4px; background: var(--sky); color: var(--deep); font-size: 11px; font-weight: 700; vertical-align: 2px; }
+  .cmd { display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 6px; background: var(--panel); color: var(--sky); font-weight: 500; }
+  .embed { margin-top: 8px; padding: 12px 14px; border-left: 3px solid var(--bolt); border-radius: 6px; background: var(--panel); }
+  .embed p + p { margin-top: 6px; }
+  .embed .ch { color: var(--sky); font-weight: 500; }
+  .embed small { color: var(--soft); font-size: 14px; }
+
+  /* seções */
+  section { padding: 104px 0; }
+  .head { max-width: 640px; }
+  .head p { margin-top: 16px; color: var(--soft); font-size: 19px; }
+
+  .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 40px; margin-top: 56px; }
+  .features div { padding-top: 22px; border-top: 2px solid var(--line); }
+  .features div:first-child { border-top-color: var(--bolt); }
+  .features p { margin-top: 10px; color: var(--soft); }
+
+  .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
+  .news { list-style: none; margin: 0; padding: 0; }
+  .news li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 24px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+  .news li:first-child { padding-top: 0; }
+  .news time { grid-row: span 2; color: var(--soft); font-size: 15px; padding-top: 2px; }
+  .news p { color: var(--soft); }
+
+  .faq { margin: 0; }
+  .faq div { padding: 22px 0; border-bottom: 1px solid var(--line); }
+  .faq div:first-child { padding-top: 0; }
+  .faq dd { margin: 8px 0 0; color: var(--soft); }
+
+  .band { background: var(--panel); }
+  .close { padding: 96px 0; }
+  .close .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 32px; }
+  .close h2 { max-width: 13ch; }
+
+  footer { background: var(--deep); padding: 40px 0; color: var(--soft); font-size: 15px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+  footer a { color: var(--soft); text-decoration: none; }
+  footer a:hover { color: var(--text); }
+  footer .copy { margin-left: auto; }
+
+  @media (max-width: 960px) {
+    .hero .wrap, .split { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+    .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .top nav { display: none; }
+    .top .btn { margin-left: auto; }
+  }
+  @media (max-width: 600px) {
+    body { font-size: 16px; }
+    .top .wrap { gap: 12px; }
+    .top .btn { padding: 0 14px; }
+    .logo { font-size: 18px; }
+    .hero { padding: 40px 0 72px; }
+    .lead { font-size: 18px; }
+    .actions .btn { width: 100%; }
+    section { padding: 72px 0; }
+    .features { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+    .news li { grid-template-columns: minmax(0, 1fr); }
+    .news time { grid-row: auto; }
+    footer .copy { margin-left: 0; }
+  }
+  @media (max-width: 380px) { .top .btn { display: none; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-<!-- type: software (bot de Discord)
-     deal: hero collage, nav nav-centre (nav-cards foi sorteado, mas pede fotos que o bot não tem), close close-word,
-     footer footer-dark, rhythm dark-band, buttons solid, mark arc, grounds topglow/dots/ruled (nenhum usado: o fundo já é escuro)
-     palette: as cores do próprio Randolinha (fundo escuro e rosa neon), via start.mjs brand
-     moments: iris-opens em #moderacao (a única seção clara da página) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="bolt" viewBox="0 0 20 28"><path d="M12.5 0 1 16h7.2L6.6 28 19 11h-7.4z" fill="currentColor"/></symbol>
+</svg>
 
-<header class="nav nav--centre">
-  <div class="wrap nav__bar">
-    <a class="skip-link" href="#top">Pular para o conteúdo</a>
-    <a class="nav__logo" href="#top"><span class="mark" data-mark="arc" aria-hidden="true"></span>Randolinha</a>
-    <nav class="nav__links" aria-label="Principal">
-      <div class="nav__item"><a class="nav__link" href="#setup">Setup</a></div>
-      <div class="nav__item"><a class="nav__link" href="#recursos">Recursos</a></div>
-      <div class="nav__item"><a class="nav__link" href="#moderacao">Moderação</a></div>
-      <div class="nav__item"><a class="nav__link" href="#novidades">Novidades</a></div>
-      <div class="nav__item"><a class="nav__link" href="#perguntas">Perguntas</a></div>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#"><svg style="color:var(--bolt)"><use href="#bolt"/></svg>Randolinha</a>
+    <nav aria-label="Seções">
+      <a href="#recursos">Recursos</a>
+      <a href="#novidades">Novidades</a>
+      <a href="#perguntas">Perguntas</a>
     </nav>
-    <div class="nav__actions">
-      <a class="btn btn--primary" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor</a>
-    </div>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    </button>
+    <a class="btn btn--main" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor</a>
   </div>
 </header>
 
-<main id="top">
-  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text grid hero__grid">
-      <div class="hero__text span-5">
-        <p class="hero-notice status-note" id="status" role="status" hidden><i aria-hidden="true"></i><span></span></p>
-        <h1 id="hero-h">Bot de Discord para servidores brasileiros</h1>
-        <p class="hero__lead">O Randolinha monta os canais e os cargos com um <b>/setup</b>, recebe quem chega com formulário e cuida dos tickets, da moderação e dos níveis. É grátis, fala português e já está em 12 servidores.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#recursos">Ver os recursos</a></div>
-        <p class="hero__proof">Feito por Tio.Rafas, com o código aberto no GitHub.</p>
-      </div>
-      <div class="hero__art span-6 start-7" role="img" aria-label="Um ticket aberto no Discord, com o Randolinha chamando a equipe e o botão Reivindicar">
-        <div class="ly-piece ly-piece--main d-win" aria-hidden="true">
-          <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span>Proibido Randolas · #ticket-bia</span></div>
-          <div class="d-win__body">
-            <div class="d-side">
-              <span class="d-side__label">Entrada</span>
-              <span># 👋 boas-vindas</span><span># 📋 entrada</span><span># 🎫 abrir-ticket</span>
-              <span class="d-side__label">Tickets</span>
-              <span class="is-on"># ticket-bia</span><span># ticket-joao</span>
-              <span class="d-side__label">Conversa</span>
-              <span># 💬 geral</span><span># 😂 memes😂</span><span># 🆙 subiu-de-nível🆙</span>
-            </div>
-            <div class="d-main">
-              <div class="d-main__head"># ticket-bia <small>Ajuda</small></div>
-              <div class="d-msg"><span class="d-av d-av--bot">R</span><div><b>Randolinha<span class="d-tag">APP</span></b><time>hoje às 21:04</time>
-                <div class="d-embed"><h5>🎫 Ticket de ajuda</h5><p>A equipe já foi avisada. Explique o que aconteceu enquanto alguém assume.</p></div>
-                </div></div>
-              <div class="d-msg"><span class="d-av">B</span><div><b>bia</b><time>hoje às 21:05</time><p>Meu cargo de membro sumiu depois que saí e voltei.</p></div></div>
-              <div class="d-msg"><span class="d-av d-av--bot">R</span><div><b>Randolinha<span class="d-tag">APP</span></b><time>hoje às 21:06</time><p><b>kn</b> reivindicou o ticket. Agora só vocês dois e a liderança veem este canal.</p></div></div>
-              <div class="d-msg"><span class="d-av">K</span><div><b>kn</b><time>hoje às 21:06</time><p>Devolvi o cargo, já pode ver os canais de novo.</p></div></div>
-            </div>
-          </div>
-        </div>
-        <div class="ly-piece ly-piece--note d-card" aria-hidden="true" data-ly-steps="700">
-          <div class="d-card__row"><h5>Ticket da bia</h5><span class="d-chip" data-step data-step-at="4">Fechado</span></div>
-          <div class="d-note__line" data-step><i>1</i><span><b>kn</b> reivindicou às 21:06</span></div>
-          <div class="d-note__line" data-step><i>✓</i><span>Conversa salva no fechamento</span></div>
-          <div class="d-note__line" data-step><i>+</i><span><b>10 pontos</b> para kn na semana</span></div>
-        </div>
-      </div>
-    </div></div>
-  </section>
-
-  <section class="section" id="setup" aria-labelledby="setup-h">
+<main>
+  <div class="hero">
     <div class="wrap">
-      <div class="grid grid--top">
-        <h2 id="setup-h" class="span-5">O /setup do Randolinha monta o servidor inteiro.</h2>
-        <div class="span-6 start-7 stack-4">
-          <p>O comando cria até 20 canais com categorias, cargos e painéis. Em "Escolher canais" você marca só os que faltam, e o que já existe continua igual.</p>
-          <a class="link" href="#perguntas">Ver o que ele precisa</a>
+      <div>
+        <p class="status" id="status" role="status" hidden><i aria-hidden="true"></i><span></span></p>
+        <h1>O bot que arruma o seu servidor<svg class="bolt" style="color:var(--bolt)" aria-hidden="true"><use href="#bolt"/></svg></h1>
+        <p class="lead">O Randolinha cria os canais com um /setup, recebe quem chega com formulário e cuida dos tickets, da moderação e dos níveis. Grátis e em português.</p>
+        <div class="actions">
+          <a class="btn btn--main" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor</a>
+          <a class="btn btn--ghost" href="#recursos">Ver o que ele faz</a>
         </div>
       </div>
-      <div class="ui app fill" role="img" aria-label="A lista de canais do /setup ao lado da conversa em que o Randolinha cria os que faltam" data-ui-pause-host>
-        <div class="app__pane app__pane--list">
-          <div class="ui ui-panel ui-win" data-ui="window" data-open="Falta" data-work="Criando" data-done="Criado">
-            <div class="ui-win__bar">
-              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="ui-win__crumb">Setup <i>/</i> <b>Canais</b></span>
-              <span class="ui-spacer"></span>
+
+      <div class="dc" role="img" aria-label="Conversa no Discord: alguém usa /setup e o Randolinha responde com os canais que criou">
+        <div class="dc__bar" aria-hidden="true"># <b>comandos-staff</b></div>
+        <div class="dc__body" aria-hidden="true">
+          <div class="msg"><span class="av">M</span><div><div class="who">mari <small>hoje às 20:12</small></div><span class="cmd">/setup modo: Escolher canais</span></div></div>
+          <div class="msg"><span class="av av--bot"><svg style="color:#1a1400"><use href="#bolt"/></svg></span><div>
+            <div class="who">Randolinha<span class="tag">APP</span> <small>hoje às 20:12</small></div>
+            <div class="embed">
+              <p><b>Canais prontos!</b></p>
+              <p>Criei <span class="ch">#entrada</span>, <span class="ch">#abrir-ticket</span> e <span class="ch">#subiu-de-nível</span>.</p>
+              <p><small>O resto do servidor ficou como estava.</small></p>
             </div>
-            <div class="ui-win__body">
-              <nav class="ui-win__side" aria-hidden="true">
-                <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 5h10M3 8h10M3 11h10"/></svg>Canais<em>20</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="6" r="2.5"/><path d="M3.5 13.5c.6-2.3 2.4-3.5 4.5-3.5s3.9 1.2 4.5 3.5"/></svg>Cargos<em>4</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M3 3.5h10v9H3z"/><path d="M3 6.5h10"/></svg>Painéis<em>3</em></span>
-                <span class="ui-win__label">Modos</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Atualizar</span>
-                <span class="ui-win__nav"><span class="ui-win__hash">#</span>Escolher</span>
-              </nav>
-              <div class="ui-win__main">
-                <div class="ui-win__cols" aria-hidden="true"><span>Canal</span><span>Para quê</span><span>Estado</span><span></span></div>
-                <ul class="ui-win__rows">
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">📋</span><span class="ui-win__who">entrada</span><span class="ui-win__sub">Formulário de entrada</span><span class="ui-win__st" data-st>Falta</span><span class="ui-win__age"></span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">🎫</span><span class="ui-win__who">abrir-ticket</span><span class="ui-win__sub">Menu para pedir ajuda</span><span class="ui-win__st" data-st>Falta</span><span class="ui-win__age"></span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">🆙</span><span class="ui-win__who">subiu-de-nível</span><span class="ui-win__sub">Avisa quem subiu de nível</span><span class="ui-win__st" data-st>Falta</span><span class="ui-win__age"></span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">🚨</span><span class="ui-win__who">não-escreva-aqui</span><span class="ui-win__sub">Armadilha anti-raid</span><span class="ui-win__st is-done" data-st>Criado</span><span class="ui-win__age"></span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">👋</span><span class="ui-win__who">boas-vindas</span><span class="ui-win__sub">Mensagem para quem entra</span><span class="ui-win__st is-done" data-st>Criado</span><span class="ui-win__age"></span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">🔎</span><span class="ui-win__who">análise-de-membros</span><span class="ui-win__sub">A equipe aprova os formulários</span><span class="ui-win__st is-done" data-st>Criado</span><span class="ui-win__age"></span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="2">💬</span><span class="ui-win__who">geral</span><span class="ui-win__sub">Bate-papo dos membros</span><span class="ui-win__st is-done" data-st>Criado</span><span class="ui-win__age"></span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="3">📸</span><span class="ui-win__who">mídia</span><span class="ui-win__sub">Fotos com reações automáticas</span><span class="ui-win__st is-done" data-st>Criado</span><span class="ui-win__age"></span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="4">⚠️</span><span class="ui-win__who">advertências</span><span class="ui-win__sub">Registro das advertências</span><span class="ui-win__st is-done" data-st>Criado</span><span class="ui-win__age"></span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="5">⭐</span><span class="ui-win__who">ranking-de-pontos</span><span class="ui-win__sub">Ranking semanal da equipe</span><span class="ui-win__st is-done" data-st>Criado</span><span class="ui-win__age"></span></li>
-                  <li class="ui-win__row" data-row><span class="ui-avatar" data-tone="1">➕</span><span class="ui-win__who">Criar call</span><span class="ui-win__sub">Cada um cria a própria call</span><span class="ui-win__st is-done" data-st>Criado</span><span class="ui-win__age"></span></li>
-                </ul>
-              </div>
-            </div>
-          </div>
+          </div></div>
+          <div class="msg"><span class="av">L</span><div><div class="who">leo <small>hoje às 20:14</small></div><p>abri um ticket, alguém da staff pode ver?</p></div></div>
+          <div class="msg"><span class="av av--bot"><svg style="color:#1a1400"><use href="#bolt"/></svg></span><div>
+            <div class="who">Randolinha<span class="tag">APP</span> <small>hoje às 20:15</small></div>
+            <p><b>mari</b> reivindicou o ticket e já está com você.</p>
+          </div></div>
         </div>
-        <div class="app__pane app__pane--open" data-ui-loop>
-          <div class="ui ui-panel ui-chat" data-ui="chat">
-            <div class="ui-head">
-              <span class="ui-agent" aria-hidden="true"></span>
-              <div class="ui-title">Randolinha</div>
-              <span class="ui-chat__online">Online</span>
-              <span class="ui-spacer"></span>
-            </div>
-            <div class="ui-chat__body">
-              <div class="ui-chat__day">#🛠️ comandos-staff, hoje às 20:12</div>
-              <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">/setup modo: Escolher canais</span></div>
-              <div class="ui-msg ui-msg--bot" data-chat-a>
-                <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                <span class="ui-msg__col">
-                  <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                  <span class="ui-chat__answer">Canais prontos! Criei <b>#entrada</b>, <b>#abrir-ticket</b> e <b>#subiu-de-nível</b>, com a análise de membros junto. O resto do servidor ficou como estava.</span>
-                  <span class="ui-chat__srcs"><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>3 de 20 canais</span></span>
-                </span>
-              </div>
-              <div class="ui-msg ui-msg--me"><span class="ui-msg__text">/ajuda</span></div>
-              <div class="ui-msg ui-msg--bot">
-                <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                <span class="ui-msg__col"><span class="ui-chat__answer">Aqui estão os comandos de membros e da equipe. Arraste o meu cargo para cima de Membro e Equipe, senão eu não consigo dar esses cargos.</span></span>
-              </div>
-            </div>
-            <div class="ui-chat__input"><span class="ui-chat__ph">Conversar em #comandos-staff</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
-          </div>
-        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="recursos">
+    <div class="wrap">
+      <div class="head">
+        <h2>O que ele faz</h2>
+        <p>Tudo pelos comandos do próprio Discord. Use /ajuda para ver a lista completa.</p>
+      </div>
+      <div class="features">
+        <div><h3>Monta o servidor</h3><p>O /setup cria canais, cargos e painéis. No modo Escolher canais, só os que você marcar.</p></div>
+        <div><h3>Analisa quem entra</h3><p>Formulário com nome, idade e interesse. A equipe aprova ou recusa com um botão.</p></div>
+        <div><h3>Organiza os tickets</h3><p>Canal privado de ajuda, com botão de reivindicar e pontos semanais para a equipe.</p></div>
+        <div><h3>Modera com regras</h3><p>Advertências (a terceira é ban), castigo, /upar, /rebaixar e um canal anti-raid.</p></div>
+        <div><h3>Dá níveis</h3><p>Conversar e ficar em call dá XP. Os níveis 5, 10, 20, 30 e 50 dão cargo.</p></div>
+        <div><h3>Cria calls na hora</h3><p>Entre em Criar call, escolha o nome e o limite. A call some quando esvazia.</p></div>
       </div>
     </div>
   </section>
 
-  <section class="section g2" id="recursos" aria-labelledby="recursos-h">
-    <div class="wrap">
-      <div class="group">
-        <div class="section-head">
-          <h2 id="recursos-h">Recursos do Randolinha para o dia a dia. <span class="muted">Entrada, painel, níveis e calls.</span></h2>
-        </div>
-        <div class="grid">
-          <article class="card card--row span-6">
-            <h3>Analisa o formulário de entrada</h3>
-            <p>Quem chega preenche nome, idade e interesse. A equipe aprova com um botão, e quem tem menos de 16 anos é recusado na hora.</p>
-            <div class="panel panel--flush">
-              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)" data-ui-loop>
-                <div class="ui ui-notify" data-ui="notify">
-                  <ul class="ui-notify__list" data-notify-list>
-                    <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Formulário novo<time>agora</time></span><span class="ui-note__body">Aninha, 19 anos, quer jogar à noite</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Aprovar</span></li>
-                    <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="5">BR</span><span class="ui-note__text"><span class="ui-note__title">Brunão foi aprovado<time>4 min</time></span><span class="ui-note__body">Ganhou o cargo Membro e o apelido</span></span></li>
-                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span><span class="ui-note__text"><span class="ui-note__title">Recusado pela idade<time>12 min</time></span><span class="ui-note__body">O motivo foi no privado</span></span></li>
-                  </ul>
-                </div>
-              </div></div>
-            </div>
-          </article>
-          <article class="card card--row span-6">
-            <h3>Mostra tudo no painel web</h3>
-            <p>Formulários, tickets e pontos também ficam num painel no navegador, protegido por senha, para a equipe aprovar sem abrir o Discord.</p>
-            <div class="panel panel--flush"><img class="frame__img" src="img/painel-formularios.png" width="2400" height="1450" alt="Painel web do Randolinha com dois formulários de entrada pendentes e os botões Aprovar e Recusar" loading="lazy" style="object-position: 0 0"></div>
-          </article>
-        </div>
+  <section id="novidades" class="band">
+    <div class="wrap split">
+      <div class="head">
+        <h2>Novidades</h2>
+        <p>Cada atualização aparece aqui e no canal #novidades. Se o bot cair, o aviso aparece no topo da página.</p>
       </div>
-      <div class="grid">
-        <article class="card card--row span-6">
-          <h3>Dá cargos de nível a quem conversa</h3>
-          <p>Cada mensagem vale de 15 a 25 XP, e cada minuto em call com mais alguém vale 10. Os níveis 5, 10, 20, 30 e 50 dão cargo.</p>
-          <div class="panel panel--flush">
-            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
-              <div class="ui ui-panel ui-checks" data-ui="checklist">
-                <div class="ui-checks__head"><div class="ui-title">Cargos de nível</div><span class="ui-spacer"></span><div class="ui-meta" data-checks-count>2 de 5</div></div>
-                <div class="ui-checks__bar"><i data-checks-bar style="--k:0.4"></i></div>
-                <ul class="ui-checks__list">
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">⭐ Nível 5</span></li>
-                  <li class="ui-check is-done"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">⭐ Nível 10</span></li>
-                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">⭐ Nível 20</span></li>
-                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">⭐ Nível 30</span></li>
-                  <li class="ui-check"><span class="ui-check__box"><svg viewBox="0 0 16 16"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-check__label">⭐ Nível 50</span></li>
-                </ul>
-              </div>
-            </div></div>
-          </div>
-        </article>
-        <article class="card card--row span-6">
-          <h3>Cria uma call para cada membro</h3>
-          <p>Quem entra em ➕ Criar call escolhe o nome e o limite de pessoas. A call some sozinha quando todo mundo sai.</p>
-          <div class="panel panel--flush">
-            <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:56px;--ay-sm:16px">
-              <div class="ui ui-panel ui-voice" data-ui="voice">
-                <div class="ui-voice__top"><span class="ui-chip ui-chip--ink">Call da Aninha · 4 de 5</span><span class="ui-spacer"></span><span class="ui-voice__time" data-voice-time>02:14</span></div>
-                <div class="ui-voice__orb" data-voice-orb></div>
-                <div class="ui-voice__who"><span class="ui-voice__name">Rankeada à noite</span><span class="ui-voice__with">criada em ➕ Criar call</span></div>
-                <div class="ui-voice__cap" data-voice-cap>+10 XP por minuto para quem está aqui.</div>
-                <div class="ui-voice__bar">
-                  <span class="ui-voice__btn" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><rect x="6" y="2" width="4" height="8" rx="2"/><path d="M3.5 8a4.5 4.5 0 0 0 9 0M8 12.5V14"/></svg></span>
-                  <span class="ui-voice__wave" aria-hidden="true"><i style="--h:4"></i><i style="--h:7"></i><i style="--h:12"></i><i style="--h:9"></i><i style="--h:16"></i><i style="--h:11"></i><i style="--h:20"></i><i style="--h:14"></i><i style="--h:8"></i><i style="--h:17"></i><i style="--h:12"></i><i style="--h:6"></i><i style="--h:10"></i><i style="--h:18"></i><i style="--h:13"></i><i style="--h:7"></i><i style="--h:15"></i><i style="--h:9"></i><i style="--h:5"></i><i style="--h:11"></i><i style="--h:7"></i><i style="--h:4"></i></span>
-                  <span class="ui-voice__btn ui-voice__end" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.2 9.6c3.4-2.6 8.2-2.6 11.6 0l-1.1 1.9-2.5-.9V8.9a7.5 7.5 0 0 0-4.4 0v1.7l-2.5.9z"/></svg></span>
-                </div>
-              </div>
-            </div></div>
-          </div>
-        </article>
-      </div>
+      <ol class="news">
+        <li><time datetime="2026-12-17">17 dez</time><h3>Site e status ao vivo</h3><p>Esta página mostra se o bot está online agora.</p></li>
+        <li><time datetime="2026-12-15">15 dez</time><h3>Mais gente pode reivindicar tickets</h3><p>Administradores, o cargo da equipe e os cargos da escada de níveis.</p></li>
+        <li><time datetime="2026-12-12">12 dez</time><h3>Escolher canais no /setup</h3><p>Você marca só os canais que quer, e o resto fica como está.</p></li>
+        <li><time datetime="2026-12-09">9 dez</time><h3>Níveis e calls temporárias</h3><p>Cargos por nível, o canal #subiu-de-nível e a Criar call com nome e limite.</p></li>
+      </ol>
     </div>
   </section>
 
-  <section class="section ground-inverse" id="moderacao" aria-labelledby="moderacao-h" data-moment="iris-opens" data-moment-opts='{"from": "base"}'>
-    <div class="wrap">
-      <div class="grid grid--top fill">
-        <div class="span-5 stack-4">
-          <div class="section-head">
-            <h2 id="moderacao-h">Moderação do Randolinha com regras claras.</h2>
-            <p>Ninguém pune quem tem cargo igual ou maior que o seu, e cada punição fica registrada no próprio canal.</p>
-          </div>
-          <div class="faq">
-            <div class="faq__item"><h3>3 advertências e o ban</h3><p>Na terceira, o membro é banido.</p></div>
-            <div class="faq__item"><h3>Escada de 6 cargos no /upar</h3><p>Sobe ou desce um degrau por vez, com motivo.</p></div>
-            <div class="faq__item"><h3>Anti-raid de 1 canal</h3><p>Quem escreve na armadilha é expulso.</p></div>
-          </div>
-        </div>
-        <div class="mod-art span-6 start-7" role="img" aria-label="O canal de advertências no Discord, com uma advertência, um banimento na terceira e uma expulsão pelo anti-raid">
-          <div class="d-win" aria-hidden="true">
-            <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span>Proibido Randolas · #⚠️ advertências</span></div>
-            <div class="d-main">
-              <div class="d-main__head"># advertências <small>Registro da equipe</small></div>
-              <div class="d-msg"><span class="d-av d-av--bot">R</span><div><b>Randolinha<span class="d-tag">APP</span></b><time>hoje às 19:40</time>
-                <div class="d-embed"><h5>⚠️ Advertência 2 de 3</h5><p>Para <b>@caio</b>, por flood no #geral. Aplicada por kn.</p></div></div></div>
-              <div class="d-msg"><span class="d-av d-av--bot">R</span><div><b>Randolinha<span class="d-tag">APP</span></b><time>hoje às 20:15</time>
-                <div class="d-embed"><h5>🔨 Banido na 3ª advertência</h5><p><b>@caio</b> voltou a mandar flood. O ban foi para #banidos.</p></div></div></div>
-              <div class="d-msg"><span class="d-av d-av--bot">R</span><div><b>Randolinha<span class="d-tag">APP</span></b><time>hoje às 22:51</time>
-                <div class="d-embed"><h5>🚨 Expulso pelo anti-raid</h5><p>Uma conta nova escreveu em #não-escreva-aqui.</p></div></div></div>
-              <div class="d-msg"><span class="d-av d-av--bot">R</span><div><b>Randolinha<span class="d-tag">APP</span></b><time>hoje às 22:52</time>
-                <div class="d-embed"><h5>🚨 Mais uma expulsão</h5><p>Se chegar a 3 em 1 minuto, a equipe é avisada.</p></div></div></div>
-              <div class="d-msg"><span class="d-av d-av--bot">R</span><div><b>Randolinha<span class="d-tag">APP</span></b><time>hoje às 23:10</time>
-                <div class="d-embed"><h5>⚠️ Advertência retirada</h5><p>O /tirar-adv apagou a última advertência de <b>@lu</b>.</p></div></div></div>
-            </div>
-          </div>
-        </div>
-      </div>
+  <section id="perguntas">
+    <div class="wrap split">
+      <div class="head"><h2>Perguntas</h2></div>
+      <dl class="faq">
+        <div><dt><h3>Quanto custa?</h3></dt><dd>Nada. Todos os comandos são grátis.</dd></div>
+        <div><dt><h3>Por que ele pede administrador?</h3></dt><dd>Para criar canais e cargos no /setup. Depois, arraste o cargo dele para cima de Membro e Equipe.</dd></div>
+        <div><dt><h3>Ele toca música?</h3></dt><dd>Não. E por enquanto só fala português.</dd></div>
+        <div><dt><h3>Que dados ele guarda?</h3></dt><dd>Formulários, XP, pontos e advertências de cada servidor. Detalhes na <a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/PRIVACIDADE.md">política de privacidade</a>.</dd></div>
+        <div><dt><h3>Quem fez o Randolinha?</h3></dt><dd>O Tio.Rafas, para o servidor dos amigos. O código é aberto no <a href="https://github.com/LukasDevBR/randolinha">GitHub</a>.</dd></div>
+      </dl>
     </div>
   </section>
 
-  <section class="section" id="criador" style="--hm: 2" aria-labelledby="criador-h">
+  <div class="band close">
     <div class="wrap">
-      <div class="grid grid--top fill">
-        <div class="section-head span-5 stack-4">
-          <h2 id="criador-h">O criador do Randolinha e o servidor onde ele nasceu.</h2>
-          <p>O Randolinha nasceu no Proibido Randolas, o servidor de Tio.Rafas (kn), que programou cada comando. Hoje ele roda 24 horas num servidor próprio e qualquer um pode adicionar.</p>
-          <p>O código é aberto: dá para ler tudo, sugerir mudanças ou rodar a sua própria cópia.</p>
-          <a class="link" href="https://github.com/LukasDevBR/randolinha">Abrir o código no GitHub</a>
-        </div>
-        <div class="mod-art span-6 start-7" role="img" aria-label="A resposta do comando /sobre no Discord: quem é o Randolinha e quem o criou">
-          <div class="d-win" aria-hidden="true">
-            <div class="d-win__bar"><span class="d-win__dots"><i></i><i></i><i></i></span><span>Proibido Randolas · #🤖 comandos🤖</span></div>
-            <div class="d-main">
-              <div class="d-main__head"># comandos🤖 <small>Para os membros</small></div>
-              <div class="d-msg"><span class="d-av">A</span><div><b>aninha</b><time>hoje às 18:30</time><p>/sobre</p></div></div>
-              <div class="d-msg"><span class="d-av d-av--bot">R</span><div><b>Randolinha<span class="d-tag">APP</span></b><time>hoje às 18:30</time>
-                <div class="d-embed d-embed--wide"><h5>Sobre o Randolinha ⚡</h5>
-                  <p>E aí! Eu sou o <b>Randolinha</b> ⚡, um bot brasileiro que cuida do seu servidor. Dou boas-vindas, faço formulário de entrada, abro tickets e ajudo na moderação.</p>
-                  <p>Nasci no servidor <b>Proibido Randolas</b> e fui criado por <b>@tio_rafas</b>.</p>
-                  <div class="d-fields"><div><b>Criador</b><span>@tio_rafas</span></div><div><b>Servidores</b><span>12</span></div><div><b>Online desde</b><span>há 2 dias</span></div></div>
-                </div></div></div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <h2>Coloque o Randolinha no seu servidor</h2>
+      <a class="btn btn--main" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor</a>
     </div>
-  </section>
-
-  <section class="section" id="novidades" aria-labelledby="novidades-h">
-    <div class="wrap">
-      <div class="grid grid--top">
-        <div class="section-head span-5 stack-4">
-          <h2 id="novidades-h">Novidades do Randolinha</h2>
-          <p>Tudo o que muda no bot aparece aqui e no canal #novidades dos servidores. Se ele ficar fora do ar, o aviso com o motivo aparece no topo desta página.</p>
-          <a class="link" href="https://github.com/LukasDevBR/randolinha/commits/main">Ver todas as mudanças no GitHub</a>
-        </div>
-        <ol class="news span-6 start-7">
-          <li><time datetime="2026-12-17">17 dez 2026</time><h3>Site novo e /sobre com botão do site</h3><p>O Randolinha ganhou esta página, e o /sobre agora tem o botão Site.</p></li>
-          <li><time datetime="2026-12-15">15 dez 2026</time><h3>Mais gente pode reivindicar tickets</h3><p>Administradores, o cargo da equipe e os cargos da escada de níveis.</p></li>
-          <li><time datetime="2026-12-12">12 dez 2026</time><h3>/setup com o modo Escolher canais</h3><p>Você marca na lista só os canais que quer, e o resto do servidor fica como está.</p></li>
-          <li><time datetime="2026-12-09">9 dez 2026</time><h3>Níveis por XP e calls temporárias</h3><p>Cargos nos níveis 5, 10, 20, 30 e 50, o canal #subiu-de-nível e a Criar call com nome e limite.</p></li>
-          <li><time datetime="2026-12-07">7 dez 2026</time><h3>Call ⚡ Trabalhando 24 horas</h3><p>O bot fica na voz o tempo todo, mudo e surdo.</p></li>
-        </ol>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="perguntas" aria-labelledby="perguntas-h">
-    <div class="wrap">
-      <div class="grid grid--top">
-        <div class="section-head span-5">
-          <h2 id="perguntas-h">Perguntas sobre o Randolinha</h2>
-          <p>O que mais perguntam antes de adicionar.</p>
-          <a class="link" href="https://github.com/LukasDevBR/randolinha/blob/main/README.md">Ler o guia completo</a>
-        </div>
-        <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>Quanto custa o Randolinha?</h3><p>Nada. Todos os comandos são grátis, sem plano pago.</p></div>
-          <div class="faq__item"><h3>Por que o bot pede administrador?</h3><p>Para criar canais e cargos no /setup. Depois, arraste o cargo dele para cima de Membro e Equipe.</p></div>
-          <div class="faq__item"><h3>Quem reivindica os tickets do bot?</h3><p>Administradores, o cargo da equipe e os cargos da escada de níveis.</p></div>
-          <div class="faq__item"><h3>O bot toca música?</h3><p>Não. E por enquanto só fala português.</p></div>
-          <div class="faq__item"><h3>Posso escolher os canais que o bot cria?</h3><p>Sim. No modo Escolher canais você marca só os que quer, e os outros ficam como estão.</p></div>
-          <div class="faq__item"><h3>Que dados o bot guarda?</h3><p>Formulários, XP, pontos e advertências do servidor. Está tudo na política de privacidade.</p></div>
-        </div>
-      </div>
-    </div>
-  </section>
+  </div>
 </main>
 
-<footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+<footer>
   <div class="wrap">
-    <div class="closing__cta close--word">
-      <div class="section-head--split">
-        <div><h2 id="close-h">Adicione o Randolinha ao seu servidor</h2><p class="t-lead">Leva um minuto, e o /setup faz o resto.</p></div>
-        <a class="btn btn--primary" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao servidor<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-      </div>
-      <p class="close__word" aria-hidden="true">Randolinha</p>
-    </div>
-    <div class="closing__links">
-      <div class="grid">
-        <div class="span-4 stack-4">
-          <p class="footer__lede">Bot de Discord brasileiro, feito por Tio.Rafas.</p>
-        </div>
-        <div class="span-2 footer__col"><h3>Bot</h3><ul><li><a href="#setup">Setup</a></li><li><a href="#recursos">Recursos</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Equipe</h3><ul><li><a href="#moderacao">Moderação</a></li><li><a href="#perguntas">Perguntas</a></li><li><a href="#novidades">Novidades</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Projeto</h3><ul><li><a href="#criador">Criador</a></li><li><a href="https://github.com/LukasDevBR/randolinha">GitHub</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Legal</h3><ul><li><a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/TERMOS.md">Termos de uso</a></li><li><a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/PRIVACIDADE.md">Privacidade</a></li></ul></div>
-      </div>
-      <div class="footer__legal">
-        <span>&copy; 2026 Randolinha</span>
-      </div>
-    </div>
+    <nav aria-label="Links">
+      <a href="https://github.com/LukasDevBR/randolinha">GitHub</a>
+      <a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/TERMOS.md">Termos de uso</a>
+      <a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/PRIVACIDADE.md">Privacidade</a>
+    </nav>
+    <span class="copy">© 2026 lukasdevbr</span>
   </div>
 </footer>
 
 <script>
+  // borda do topo só depois de rolar
+  const bar = document.querySelector('.top');
+  addEventListener('scroll', () => bar.classList.toggle('is-scrolled', scrollY > 8), { passive: true });
+
   // Status: status.json manda quando diz offline ou manutencao (com o motivo); senão vale o sinal de vida
   // que o bot grava num Gist a cada 2 minutos (src/heartbeat.js). Sinal com mais de 6 minutos = offline.
   const GIST_ID = '6765b4c7b7f0b2f25a51a85060da0473';
   const statusEl = document.getElementById('status');
   const show = (kind, text) => {
-    statusEl.className = 'hero-notice status-note is-' + kind;
+    statusEl.className = 'status is-' + kind;
     statusEl.querySelector('span').textContent = text;
     statusEl.hidden = false;
   };
@@ -500,23 +290,19 @@
   async function checkStatus() {
     const manual = await fetch('status.json', { cache: 'no-store' }).then((r) => r.json()).catch(() => ({}));
     if (manual.status === 'offline' || manual.status === 'manutencao') {
-      const text = manual.status === 'offline' ? 'O Randolinha está offline' : 'O Randolinha está em manutenção';
-      return show(manual.status, text + (manual.motivo ? ': ' + manual.motivo : '.'));
+      const text = manual.status === 'offline' ? 'Offline' : 'Em manutenção';
+      return show(manual.status, text + (manual.motivo ? ': ' + manual.motivo : ''));
     }
-    if (!GIST_ID) return manual.status === 'online' && show('online', 'O Randolinha está online');
     const gist = await fetch('https://api.github.com/gists/' + GIST_ID, { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).catch(() => null);
     const file = gist && gist.files && gist.files['randolinha-status.json'];
     if (!file) return; // sem resposta do GitHub: melhor não dizer nada do que dizer errado
     const beat = JSON.parse(file.content);
     const age = Date.now() - new Date(beat.atualizado).getTime();
-    if (beat.online && age < 6 * 60 * 1000) return show('online', 'O Randolinha está online');
-    show('offline', beat.online ? 'O Randolinha está offline. Último sinal: ' + hora(beat.atualizado) + '.' : 'O Randolinha está offline. Desligado às ' + hora(beat.atualizado) + '.');
+    if (beat.online && age < 6 * 60 * 1000) return show('online', 'Online agora');
+    show('offline', beat.online ? 'Offline desde ' + hora(beat.atualizado) : 'Desligado às ' + hora(beat.atualizado));
   }
   checkStatus();
   setInterval(checkStatus, 2 * 60 * 1000);
 </script>
-<script type="module" src="assets/system.js"></script>
-<script type="module" src="assets/motion/motion.js"></script>
-<script type="module" src="assets/layout/layout.js"></script>
 </body>
 </html>
