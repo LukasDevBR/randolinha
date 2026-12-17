@@ -274,7 +274,7 @@
 <script data-goatcounter="https://randolinha.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
   // contador de visitas (GoatCounter, sem cookies); some se o serviço não responder
-  fetch('https://randolinha.goatcounter.com/counter/TOTAL.json')
+  fetch('https://randolinha.goatcounter.com/counter/' + encodeURIComponent(location.pathname) + '.json')
     .then((r) => r.ok ? r.json() : null)
     .then((d) => {
       const n = d && Number(String(d.count).replace(/\D/g, ''));
