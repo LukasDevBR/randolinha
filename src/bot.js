@@ -19,7 +19,7 @@ const {
   TextInputStyle,
 } = require('discord.js');
 const db = require('./db');
-const { BOT_NAME, OWNER_TAG, HOME_SERVER_NAME, LEGAL_URL, DEFAULT_TEXTS, RANK_SLOTS, getConfig, setConfig, render } = require('./config');
+const { BOT_NAME, OWNER_TAG, LEGAL_URL, SITE_URL, DEFAULT_TEXTS, RANK_SLOTS, getConfig, setConfig, render } = require('./config');
 const forms = require('./forms');
 const tickets = require('./tickets');
 const moderation = require('./moderation');
@@ -41,10 +41,8 @@ const client = new Client({
 
 // ===== Bio / sobre =====
 const BIO =
-  `E aí! Eu sou o **${BOT_NAME}** ⚡, um bot brasileiro que cuida do seu servidor.\n` +
-  'Dou boas-vindas e despedidas, faço formulário de entrada com aprovação da equipe, abro tickets com ' +
-  'reivindicação e pontos semanais, e ajudo na moderação com up/rebaixamento, advertências e castigos.\n' +
-  `Nasci no servidor **${HOME_SERVER_NAME}** e fui criado por **${OWNER_TAG}**.`;
+  `Oi! Eu sou o **${BOT_NAME}** ⚡ e ajudo a cuidar do seu servidor: entrada de membros, tickets, ` +
+  'moderação, níveis e calls.';
 
 function inviteUrl() {
   const perms = REQUIRED_PERMISSIONS.reduce((acc, [flag]) => acc | PermissionFlagsBits[flag], 0n);
@@ -391,7 +389,8 @@ async function onCommand(interaction) {
         )
         .setThumbnail(client.user.displayAvatarURL({ size: 256 }));
       const row = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Me adicione ao seu servidor').setURL(inviteUrl()),
+        new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Site').setURL(SITE_URL),
+        new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Adicionar ao servidor').setURL(inviteUrl()),
         new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Termos de Uso').setURL(`${LEGAL_URL}/TERMOS.md`),
         new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Privacidade').setURL(`${LEGAL_URL}/PRIVACIDADE.md`),
       );
@@ -514,7 +513,7 @@ function helpEmbed(guild) {
       { name: '🏆 Níveis', value: 'Conversar e ficar em call com a galera dá **XP**.\n`/perfil` mostra seu nível (ou o de alguém) • `/ranking-xp` mostra o top 10.\nNos níveis **5, 10, 20, 30 e 50** você ganha um cargo ⭐.' + (cfg.levelUpChannelId && guild.channels.cache.has(cfg.levelUpChannelId) ? ` Quem sobe de nível aparece no <#${cfg.levelUpChannelId}>.` : '') },
       { name: '🔊 Calls', value: 'Entre em **➕ Criar call**, escolha o **nome** e **quantas pessoas** podem entrar (ou crie rápido) e ganhe uma call só sua. Ela some quando todo mundo sai.' },
       { name: '🎫 Precisa de ajuda?', value: `Abra um ticket no canal ${ch(cfg.ticketPanelChannelId, 'abrir-ticket')} que a equipe te atende.` },
-      { name: '⚡ Outros', value: '`/ajuda` esta lista • `/sobre` quem sou eu e quem me criou' + (cfg.memberCommandsChannelId && guild.channels.cache.has(cfg.memberCommandsChannelId) ? `\nUse os comandos no <#${cfg.memberCommandsChannelId}>.` : '') },
+      { name: '⚡ Outros', value: '`/ajuda` esta lista • `/sobre` quem sou eu, quem me criou e o meu site' + (cfg.memberCommandsChannelId && guild.channels.cache.has(cfg.memberCommandsChannelId) ? `\nUse os comandos no <#${cfg.memberCommandsChannelId}>.` : '') },
       { name: '━━━━ 🛡️ EQUIPE ━━━━', value: '​' },
       { name: '🛡️ Moderação', value: '`/adv` dá advertência (a 3ª = ban) • `/tirar-adv` • `/advertencias`\n`/castigo` deixa sem falar • `/limpar` apaga mensagens\n`/upar` • `/rebaixar` sobem ou descem o cargo' },
       { name: '🎫 Tickets e pontos', value: 'Botão **Reivindicar** no ticket (+pontos): administradores, equipe e cargos dos níveis • `/fechar-ticket`\n`/pontos` • `/ranking-pontos` • `/ajustar-pontos` (admins). Os pontos zeram toda segunda 00:00.' },

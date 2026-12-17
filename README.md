@@ -6,7 +6,7 @@
 
 Bot de Discord em português que cuida da entrada de membros, dos tickets e da moderação de um servidor. Comecei a fazer para o Proibido Randolas, e hoje ele funciona em qualquer servidor.
 
-[Adicionar ao Discord](https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099932232918&scope=bot+applications.commands) · [Termos de Uso](docs/TERMOS.md) · [Privacidade](docs/PRIVACIDADE.md)
+[Site](https://lukasdevbr.github.io/randolinha/) · [Adicionar ao Discord](https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099932232918&scope=bot+applications.commands) · [Termos de Uso](docs/TERMOS.md) · [Privacidade](docs/PRIVACIDADE.md)
 
 ## Como usar
 

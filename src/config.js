@@ -5,6 +5,7 @@ const OWNER_TAG = '@tio_rafas'; // dono/criador do Randolinha
 const HOME_SERVER_NAME = 'Proibido Randolas'; // servidor de origem
 // Pasta com TERMOS.md e PRIVACIDADE.md (o repositório precisa continuar público).
 const LEGAL_URL = 'https://github.com/LukasDevBR/randolinha/blob/main/docs';
+const SITE_URL = 'https://lukasdevbr.github.io/randolinha/';
 
 // Textos padrão (editáveis no painel web e no /configurar texto).
 // Variáveis: {usuario} menção, {nome} nome, {servidor}, {membros} total de membros,
@@ -89,4 +90,4 @@ function render(text, vars) {
   return String(text).replace(/\{(\w+)\}/g, (m, key) => (vars[key] !== undefined ? String(vars[key]) : m));
 }
 
-module.exports = { BOT_NAME, OWNER_TAG, HOME_SERVER_NAME, LEGAL_URL, DEFAULT_TEXTS, CONFIG_KEYS, RANK_SLOTS, getConfig, setConfig, render };
+module.exports = { BOT_NAME, OWNER_TAG, HOME_SERVER_NAME, LEGAL_URL, SITE_URL, DEFAULT_TEXTS, CONFIG_KEYS, RANK_SLOTS, getConfig, setConfig, render };
