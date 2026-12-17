@@ -1,212 +1,76 @@
-<!doctype html>
-<html lang="pt-BR">
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark scroll-smooth">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Randolinha: bot de Discord para o seu servidor</title>
-<meta name="description" content="Bot de Discord em português: monta o servidor com um /setup e cuida da entrada, dos tickets, da moderação, dos níveis e das calls.">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Randolinha: bot de Discord para o seu servidor">
-<meta property="og:description" content="Monta o servidor com um /setup e cuida da entrada, dos tickets, da moderação, dos níveis e das calls.">
-<meta property="og:image" content="https://lukasdevbr.github.io/randolinha/share.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://lukasdevbr.github.io/randolinha/">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0b1230">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --ceu: #0b1230; --ceu-2: #121b42; --card: #161f47; --card-2: #1d2856; --linha: #29356a;
-    --texto: #eef1fb; --apagado: #a6afd3; --ciano: #22d3ee; --raio: #ffd23f; --ok: #3ddc97; --mal: #ff6b6b;
-    --dc: #1e1f2b; --dc-2: #262837; --dc-3: #2f3242;
-    --titulo: "Outfit", system-ui, sans-serif; --corpo: "Onest", system-ui, sans-serif;
-    --wrap: min(1180px, 100% - 48px);
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; scroll-padding-top: 84px; }
-  body { margin: 0; background: var(--ceu); color: var(--texto); font: 400 17px/1.6 var(--corpo); -webkit-font-smoothing: antialiased; }
-  h1, h2, h3, p, ol, dl { margin: 0; }
-  a { color: inherit; text-underline-offset: 3px; }
-  :focus-visible { outline: 2px solid var(--raio); outline-offset: 3px; border-radius: 6px; }
-  .wrap { width: var(--wrap); margin-inline: auto; }
-  h1, h2 { font-family: var(--titulo); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
-  h2 { font-size: clamp(32px, 4vw, 48px); }
-  h3 { font: 700 22px/1.25 var(--titulo); }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Randolinha: bot de Discord para o seu servidor</title>
+  <meta name="description" content="Bot de Discord em português: monta o servidor com um /setup e cuida da entrada, dos tickets, da moderação, dos níveis e das calls. Grátis.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Randolinha: bot de Discord para o seu servidor">
+  <meta property="og:description" content="Monta o servidor com um /setup e cuida da entrada, dos tickets, da moderação, dos níveis e das calls.">
+  <meta property="og:image" content="https://lukasdevbr.github.io/randolinha/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://lukasdevbr.github.io/randolinha/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0b0e14">
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 50px; padding: 0 24px; border-radius: 12px; background: var(--raio); color: #1d1600; font: 700 16px/1 var(--titulo); text-decoration: none; white-space: nowrap; box-shadow: 0 8px 24px -10px rgb(255 210 63 / .55); transition: transform .15s, background-color .15s; }
-  .btn:hover { background: #ffe07a; transform: translateY(-1px); }
-  .btn:active { transform: translateY(1px); }
-  .btn svg { width: 22px; height: 22px; }
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 
-  /* topo */
-  .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--ceu) 86%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid transparent; }
-  .top.is-scrolled { border-bottom-color: var(--linha); }
-  .top .wrap { display: flex; align-items: center; gap: 32px; height: 72px; }
-  .logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 800 22px/1 var(--titulo); letter-spacing: -0.01em; }
-  .logo > svg { width: 34px; height: 34px; }
-  .hat { display: none; position: absolute; pointer-events: none; }
-  .natal .hat { display: block; }
-  .top nav { display: flex; gap: 26px; }
-  .top nav a { color: var(--apagado); text-decoration: none; font-weight: 500; }
-  .top nav a:hover { color: var(--texto); }
-  .top .btn { margin-left: auto; min-height: 42px; padding: 0 18px; font-size: 15px; box-shadow: none; }
+  <!-- CSS do Tailwind gerado a partir desta página (ver site/tailwind.config.js) -->
+  <link rel="stylesheet" href="tw.css" />
 
-  /* abertura: noite com estrelas e o brilho de um planeta coberto de neve */
-  .abertura { position: relative; overflow: hidden; padding: 72px 0 150px;
-    background:
-      radial-gradient(1.2px 1.2px at 12% 18%, #fff9 50%, transparent), radial-gradient(1px 1px at 27% 62%, #fff8 50%, transparent),
-      radial-gradient(1.4px 1.4px at 41% 12%, #fffa 50%, transparent), radial-gradient(1px 1px at 58% 40%, #fff7 50%, transparent),
-      radial-gradient(1.3px 1.3px at 73% 16%, #fff9 50%, transparent), radial-gradient(1px 1px at 86% 52%, #fff8 50%, transparent),
-      radial-gradient(1.2px 1.2px at 94% 22%, #fffa 50%, transparent), radial-gradient(1px 1px at 6% 48%, #fff7 50%, transparent),
-      radial-gradient(60% 50% at 80% 0%, #1c2a6b 0%, transparent 70%),
-      linear-gradient(180deg, #0b1230 0%, #111a48 60%, #16225a 100%); }
-  .natal .abertura { padding-top: 150px; }
-  .planeta { position: absolute; left: 50%; bottom: -1180px; width: 2400px; height: 1300px; transform: translateX(-50%); border-radius: 50%;
-    background: var(--ceu); border-top: 3px solid #e9f6ff;
-    box-shadow: 0 -2px 18px 2px rgb(191 230 255 / .9), 0 -10px 70px 14px rgb(34 211 238 / .4), 0 -40px 180px 50px rgb(99 102 241 / .3), inset 0 30px 60px -20px rgb(191 230 255 / .35); }
-  .abertura .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 560px); gap: 56px; align-items: center; }
-  .status { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 22px; padding: 8px 14px 8px 12px; border-radius: 999px; background: rgb(255 255 255 / .06); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); color: var(--apagado); font-size: 15px; font-weight: 500; }
-  .status[hidden] { display: none; }
-  .status i { width: 9px; height: 9px; border-radius: 50%; background: var(--apagado); }
-  .status.is-online, .status.is-offline, .status.is-manutencao { color: var(--texto); }
-  .status.is-online i { background: var(--ok); box-shadow: 0 0 0 0 rgb(61 220 151 / .6); animation: pulso 2.4s ease-out infinite; }
-  .status.is-offline i { background: var(--mal); }
-  .status.is-manutencao i { background: var(--raio); }
-  @keyframes pulso { to { box-shadow: 0 0 0 9px rgb(61 220 151 / 0); } }
-  .nome { position: relative; display: inline-block; font-size: clamp(60px, 8.4vw, 118px); letter-spacing: -0.035em; line-height: .95;
-    background: linear-gradient(180deg, #fff 30%, #bfe6ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .nome .hat { right: -.2em; top: -.3em; width: .6em; height: .45em; transform: rotate(18deg); filter: drop-shadow(0 6px 10px rgb(0 0 0 / .35)); }
-  .slogan { margin-top: 18px; max-width: 16em; font: 700 clamp(24px, 2.4vw, 32px)/1.2 var(--titulo); letter-spacing: -0.01em; }
-  .lead { margin-top: 16px; max-width: 32em; font-size: 19px; color: var(--apagado); }
-  .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 22px; margin-top: 34px; }
-  .gratis { display: inline-flex; align-items: center; gap: 8px; color: var(--apagado); font-size: 15px; }
-  .gratis::before { content: "✓"; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: rgb(61 220 151 / .15); color: var(--ok); font-weight: 700; font-size: 13px; }
+  <style>
+    body { background-color: #0b0e14; color: #f3f4f6; overflow-x: hidden; }
+    .hero-glow { background: radial-gradient(ellipse 65% 45% at 50% -10%, rgba(88, 101, 242, 0.22), rgba(11, 14, 20, 0)); }
+    .glass-nav { background: rgba(11, 14, 20, 0.82); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+    .card-border { border: 1px solid rgba(255, 255, 255, 0.08); }
+    .card-border-hover:hover { border-color: rgba(255, 255, 255, 0.16); }
+    .marquee-wrapper:hover .animate-marquee { animation-play-state: paused; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #0b0e14; }
+    ::-webkit-scrollbar-thumb { background: #1f2536; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2f3852; }
+    :focus-visible { outline: 2px solid #7983F5; outline-offset: 3px; border-radius: 8px; }
 
-  /* Discord de exemplo, com abas */
-  .demo { position: relative; }
-  .dc { display: grid; grid-template-columns: 150px minmax(0, 1fr); height: 380px; border-radius: 16px; background: var(--dc); box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 40px 80px -30px rgb(0 0 0 / .7); overflow: hidden; font-size: 14px; }
-  .dc ul { list-style: none; margin: 0; padding: 14px 8px; background: var(--dc-2); color: #8e93a8; }
-  .dc li { padding: 6px 10px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dc li.on { background: var(--dc-3); color: #fff; }
-  .painel { display: flex; flex-direction: column; min-width: 0; }
-  .painel[hidden] { display: none; }
-  .canal-topo { padding: 12px 16px; border-bottom: 1px solid #14151d; color: #fff; font-weight: 600; }
-  .msgs { display: grid; gap: 16px; padding: 16px; align-content: start; }
-  .msg { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; }
-  .painel .msg { animation: chega .35s ease-out both; }
-  .painel .msg + .msg { animation-delay: .12s; }
-  .painel .msg + .msg + .msg { animation-delay: .24s; }
-  @keyframes chega { from { opacity: 0; transform: translateY(6px); } }
-  .av { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: #fff; font-weight: 700; }
-  .av--bot { background: #0f1022; }
-  .av--bot svg { width: 30px; height: 30px; }
-  .quem { font-weight: 600; color: #fff; }
-  .quem small { margin-left: 6px; color: #8e93a8; font-weight: 400; font-size: 12px; }
-  .app { margin-left: 4px; padding: 1px 5px; border-radius: 4px; background: #5865f2; color: #fff; font-size: 10px; font-weight: 700; vertical-align: 2px; }
-  .msg p { color: #dcdfe8; }
-  .embed { margin-top: 6px; padding: 10px 12px; border-left: 4px solid var(--ciano); border-radius: 6px; background: var(--dc-2); }
-  .embed.verde { border-color: var(--ok); } .embed.amarelo { border-color: var(--raio); }
-  .embed .t { font-weight: 700; color: #fff; margin-bottom: 2px; }
-  .botao { display: inline-block; margin-top: 10px; padding: 6px 12px; border-radius: 6px; background: #4e5263; color: #fff; font-weight: 600; font-size: 13px; }
-  .botao.azul { background: #5865f2; } .botao.vermelho { background: #da373c; }
-  .abas { display: flex; gap: 6px; margin-top: 16px; overflow-x: auto; scrollbar-width: none; }
-  .abas button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--apagado); font: 600 15px/1 var(--corpo); cursor: pointer; }
-  .abas button:hover { color: var(--texto); }
-  .abas button[aria-selected="true"] { background: rgb(255 255 255 / .1); color: var(--texto); }
-  .mascote { position: absolute; right: -26px; top: -62px; width: 104px; height: 106px; filter: drop-shadow(0 10px 24px rgb(34 211 238 / .35)); }
-  .mascote > svg { width: 100%; height: 100%; }
-  .mascote .hat { left: 6px; top: -26px; width: 82px; height: 62px; transform: rotate(-12deg); }
+    /* robô do Randolinha (o mesmo do avatar) e o gorro de Natal */
+    .robo { display: inline-block; flex: none; }
+    .robo:not(.absolute) { position: relative; }
+    .robo > svg:first-child { width: 100%; height: 100%; display: block; }
+    .hat { display: none; position: absolute; pointer-events: none; }
+    .natal .hat { display: block; }
+    .robo .hat { left: 4%; top: -30%; width: 80%; height: 60%; transform: rotate(-12deg); }
+    .nome-hat { position: relative; display: inline-block; }
+    .nome-hat .hat { right: -.2em; top: -.3em; width: .6em; height: .45em; transform: rotate(18deg); filter: drop-shadow(0 6px 10px rgb(0 0 0 / .35)); }
 
-  /* decoração de Natal */
-  .lights { display: none; position: absolute; left: 0; top: 72px; width: 100%; height: 130px; pointer-events: none; z-index: 2; }
-  .natal .lights { display: block; }
-  .snow { display: none; position: fixed; inset: 0; z-index: 5; pointer-events: none; }
-  .natal .snow { display: block; }
+    /* status ao vivo (preenchido pelo script) */
+    .status { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 12px; border-radius: 999px; background: #181d2a; border: 1px solid rgba(255,255,255,.08); color: #d1d5db; font-size: 14px; font-weight: 500; }
+    .status[hidden] { display: none; }
+    .status i { width: 8px; height: 8px; border-radius: 50%; background: #9ca3af; }
+    .status.is-online i { background: #34d399; box-shadow: 0 0 0 0 rgb(52 211 153 / .6); animation: pulso 2.4s ease-out infinite; }
+    .status.is-offline i { background: #f87171; }
+    .status.is-manutencao i { background: #fbbf24; }
+    @keyframes pulso { to { box-shadow: 0 0 0 8px rgb(52 211 153 / 0); } }
 
-  /* recursos em linhas alternadas */
-  .recursos { padding: 110px 0 40px; }
-  .recursos > .wrap > h2 { text-align: center; max-width: 16em; margin: 0 auto; }
-  .recursos > .wrap > p { text-align: center; color: var(--apagado); margin: 14px auto 0; max-width: 34em; font-size: 18px; }
-  .linha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: center; padding: 72px 0; }
-  .linha:nth-of-type(even) .texto { order: 2; }
-  .linha .texto p { margin-top: 14px; color: var(--apagado); max-width: 30em; }
-  .linha .texto ul { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-  .linha .texto li { display: flex; gap: 10px; }
-  .linha .texto li::before { content: "⚡"; }
-  .quadro { padding: 22px; border-radius: 18px; background: linear-gradient(160deg, var(--card-2), var(--card)); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06); }
-  .dcmini { border-radius: 12px; background: var(--dc); padding: 14px; font-size: 14px; }
-  .canais-lista { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 18px; color: #b5b9c9; }
-  .canais-lista li { padding: 5px 8px; break-inside: avoid; }
-  .canais-lista b { display: block; color: #fff; font-size: 12px; margin: 8px 0 2px; }
-  .ranking { display: grid; gap: 8px; }
-  .ranking div { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--dc-2); color: #dcdfe8; }
-  .barra { height: 8px; border-radius: 4px; background: #11121a; overflow: hidden; margin-top: 6px; }
-  .barra i { display: block; height: 100%; background: linear-gradient(90deg, var(--ciano), #818cf8); }
+    /* decoração de Natal */
+    .lights { display: none; position: absolute; left: 0; top: 72px; width: 100%; height: 130px; pointer-events: none; z-index: 30; }
+    .natal .lights { display: block; }
+    .snow { display: none; position: fixed; inset: 0; z-index: 35; pointer-events: none; }
+    .natal .snow { display: block; }
+    .natal .hero-pad { padding-top: 140px; }
+    @media (max-width: 900px) { .lights { height: 110px; } .natal .hero-pad { padding-top: 120px; } }
 
-  /* novidades e perguntas */
-  .extras { padding: 80px 0 110px; }
-  .extras .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
-  .caixa { padding: 34px; border-radius: 20px; background: var(--ceu-2); box-shadow: inset 0 0 0 1px var(--linha); }
-  .caixa h2 { font-size: 32px; margin-bottom: 18px; }
-  .news { list-style: none; padding: 0; }
-  .news li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 2px 14px; padding: 14px 0; border-top: 1px solid var(--linha); }
-  .news time { grid-row: span 2; color: var(--ciano); font-weight: 600; font-size: 15px; }
-  .news h3 { font: 600 16px/1.4 var(--corpo); }
-  .news p { color: var(--apagado); font-size: 15px; }
-  .faq details { border-top: 1px solid var(--linha); }
-  .faq summary { display: flex; justify-content: space-between; gap: 16px; padding: 15px 0; cursor: pointer; font-weight: 600; list-style: none; }
-  .faq summary::-webkit-details-marker { display: none; }
-  .faq summary::after { content: "+"; color: var(--ciano); font: 700 22px/1 var(--titulo); transition: transform .2s; }
-  .faq details[open] summary::after { transform: rotate(45deg); }
-  .faq details p { padding-bottom: 16px; color: var(--apagado); font-size: 16px; }
+    .faq summary { list-style: none; cursor: pointer; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary i, .faq summary svg { transition: transform .2s; }
+    .faq details[open] summary svg { transform: rotate(45deg); }
+    .visits[hidden] { display: none; }
 
-  /* chamada final */
-  .final { padding: 0 0 100px; }
-  .cartao { position: relative; padding: 72px 32px 56px; border-radius: 24px; text-align: center; overflow: hidden;
-    background: radial-gradient(70% 120% at 50% 120%, #2a3a9a 0%, transparent 70%), linear-gradient(180deg, #19235a, #121a48); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
-  .cartao h2 { max-width: 14em; margin: 0 auto 26px; }
-  .cartao .mascote { position: relative; right: auto; top: auto; display: block; width: 96px; height: 98px; margin: 0 auto 18px; }
-  .cartao .mascote .hat { left: 4px; top: -24px; width: 76px; height: 57px; }
-
-  footer { border-top: 1px solid var(--linha); padding: 36px 0 44px; color: var(--apagado); font-size: 15px; }
-  footer .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; }
-  footer .logo { font-size: 18px; color: var(--texto); margin-right: 10px; }
-  footer .logo > svg { width: 28px; height: 28px; }
-  footer nav { display: flex; flex-wrap: wrap; gap: 10px 22px; }
-  footer a { text-decoration: none; }
-  footer nav a:hover { color: var(--texto); }
-  footer .copy { margin-left: auto; }
-  .visits[hidden] { display: none; }
-
-  @media (max-width: 1000px) {
-    .top nav { display: none; }
-    .abertura .wrap, .linha, .extras .wrap { grid-template-columns: minmax(0, 1fr); }
-    .linha { gap: 32px; padding: 48px 0; }
-    .linha:nth-of-type(even) .texto { order: 0; }
-    .demo { margin-top: 40px; }
-    .lights { height: 110px; }
-    .natal .abertura { padding-top: 132px; }
-  }
-  @media (max-width: 600px) {
-    body { font-size: 16px; }
-    .abertura { padding-bottom: 120px; }
-    .acoes .btn { width: 100%; }
-    .dc { grid-template-columns: minmax(0, 1fr); height: 420px; }
-    .dc ul { display: none; }
-    .mascote { right: -4px; top: -56px; width: 80px; height: 82px; }
-    .mascote .hat { width: 64px; height: 48px; top: -20px; }
-    .caixa { padding: 24px; }
-    .canais-lista { columns: 1; }
-    footer .copy { margin-left: 0; }
-    .top .wrap { gap: 12px; }
-    .top .btn { padding: 0 14px; }
-  }
-  @media (max-width: 370px) { .top .btn { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .snow { display: none !important; } * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
-</style>
+    @media (prefers-reduced-motion: reduce) { .snow { display: none !important; } *, .animate-marquee { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+  </style>
 </head>
-<body>
+<body class="antialiased selection:bg-brand selection:text-white">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="rhead" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f3f52"/><stop offset="1" stop-color="#16161f"/></linearGradient>
   <linearGradient id="rneon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a855f7"/></linearGradient>
@@ -239,166 +103,685 @@
  </symbol>
   <symbol id="dclogo" viewBox="0 0 24 24"><path fill="currentColor" d="M19.6 5.2A17 17 0 0 0 15.4 4l-.5 1a16 16 0 0 0-5.8 0L8.6 4a17 17 0 0 0-4.2 1.3C1.7 9.2 1 13 1.3 16.8A17 17 0 0 0 6.5 19.4l1.1-1.7a11 11 0 0 1-1.7-.8l.4-.3a12 12 0 0 0 11.4 0l.4.3-1.7.8 1.1 1.7a17 17 0 0 0 5.2-2.6c.4-4.4-.7-8.2-3.1-11.6ZM8.7 14.5c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Zm6.6 0c-1 0-1.9-1-1.9-2.1s.8-2.1 1.9-2.1 1.9 1 1.9 2.1-.8 2.1-1.9 2.1Z"/></symbol>
 </svg>
+
 <canvas class="snow" aria-hidden="true"></canvas>
 
-<header class="top">
-  <div class="wrap">
-    <a class="logo" href="#"><svg aria-hidden="true"><use href="#robo"/></svg>Randolinha</a>
-    <nav aria-label="Seções">
-      <a href="#recursos">Recursos</a>
-      <a href="#novidades">Novidades</a>
-      <a href="#perguntas">Perguntas</a>
-      <a href="https://discord.gg/2s4Hn273Kn">Suporte</a>
-    </nav>
-    <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands">Adicionar ao Discord</a>
-  </div>
-</header>
-<canvas class="lights" aria-hidden="true"></canvas>
+  <!-- NAVBAR -->
+  <header class="top sticky top-0 z-40 glass-nav">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-[72px]">
+        <a href="#" class="flex items-center gap-2.5 group shrink-0">
+          <span class="robo w-9 h-9 group-hover:scale-105 transition-transform" aria-hidden="true"><svg><use href="#robo"/></svg></span>
+          <span class="font-display font-extrabold text-xl tracking-tight text-white">Rando<span class="text-brand-light">linha</span></span>
+        </a>
 
-<main>
-  <section class="abertura">
-    <div class="planeta" aria-hidden="true"></div>
-    <div class="wrap">
-      <div>
-        <p class="status" id="status" role="status" hidden><i aria-hidden="true"></i><span></span></p>
-        <h1 class="nome">Randolinha<svg class="hat" aria-hidden="true"><use href="#gorro"/></svg></h1>
-        <p class="slogan">O bot que deixa o seu servidor do Discord em ordem</p>
-        <p class="lead">O Randolinha monta os canais com um /setup e cuida de quem entra, dos tickets, da moderação, dos níveis e das calls. Tudo em português.</p>
-        <div class="acoes">
-          <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands"><svg aria-hidden="true"><use href="#dclogo"/></svg>Adicionar ao Discord</a>
-          <span class="gratis">Grátis, sem plano pago</span>
-        </div>
-      </div>
+        <nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-gray-300" aria-label="Seções">
+          <a href="#recursos" class="hover:text-white transition">Recursos</a>
+          <a href="#comandos" class="hover:text-white transition">Comandos</a>
+          <a href="#novidades" class="hover:text-white transition">Novidades</a>
+          <a href="#perguntas" class="hover:text-white transition">Perguntas</a>
+          <a href="https://discord.gg/2s4Hn273Kn" class="hover:text-white transition">Suporte</a>
+        </nav>
 
-      <div class="demo">
-        <div class="mascote" aria-hidden="true"><svg><use href="#robo"/></svg><svg class="hat"><use href="#gorro"/></svg></div>
-        <div class="dc">
-          <ul aria-hidden="true"><li data-canal="entrada" class="on"># entrada</li><li data-canal="tickets"># abrir-ticket</li><li data-canal="niveis"># subiu-de-nível</li><li data-canal="calls">🔊 Criar call</li><li data-canal="moderacao"># advertências</li></ul>
-<div class="painel" role="tabpanel" id="painel-entrada" aria-labelledby="aba-entrada"><p class="canal-topo"># entrada</p><div class="msgs"><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 20:10</small></p><div class="embed"><p class="t">📋 Formulário de entrada</p><p>Para liberar o servidor, conte quem você é. A equipe analisa e responde rapidinho.</p><span class="botao azul">📝 Preencher formulário</span></div></div></div><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 20:14</small></p><div class="embed verde"><p class="t">✅ Formulário aprovado</p><p><b>mari</b> foi aprovada por <b>leo</b> e ganhou o cargo <b>Membro</b>.</p></div></div></div></div></div>
-<div class="painel" role="tabpanel" id="painel-tickets" aria-labelledby="aba-tickets" hidden><p class="canal-topo"># abrir-ticket</p><div class="msgs"><div class="msg"><span class="av" style="background:#3b82f6">L</span><div><p class="quem">leo <small>hoje às 21:02</small></p><p>preciso de ajuda com um cargo</p></div></div><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 21:02</small></p><div class="embed"><p class="t">🎫 Ticket #12</p><p>Um membro da equipe já vem te atender.</p><span class="botao">🙋 Reivindicar</span> <span class="botao vermelho">🔒 Encerrar</span></div></div></div><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 21:03</small></p><p>🙋 <b>mari</b> reivindicou este ticket e vai te atender, <b>@leo</b>!</p></div></div></div></div>
-<div class="painel" role="tabpanel" id="painel-niveis" aria-labelledby="aba-niveis" hidden><p class="canal-topo"># subiu-de-nível</p><div class="msgs"><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 22:40</small></p><p>🎉 <b>@leo</b> subiu para o <b>nível 10</b>! Ganhou o cargo <b>⭐ Nível 10</b> ⚡</p></div></div><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 23:05</small></p><p>🎉 <b>@mari</b> subiu para o <b>nível 5</b>! Ganhou o cargo <b>⭐ Nível 5</b> ⚡</p></div></div></div></div>
-<div class="painel" role="tabpanel" id="painel-calls" aria-labelledby="aba-calls" hidden><p class="canal-topo">🔊 Criar call</p><div class="msgs"><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 19:30</small></p><div class="embed"><p class="t">🔊 Criar call</p><p>Nome da call: <b>squad do leo</b><br>Limite de pessoas: <b>5</b></p></div></div></div><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 19:30</small></p><p>✅ Call <b>🔊 squad do leo</b> criada (até 5 pessoas)! Já te levei para lá.</p></div></div></div></div>
-<div class="painel" role="tabpanel" id="painel-moderacao" aria-labelledby="aba-moderacao" hidden><p class="canal-topo"># advertências</p><div class="msgs"><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 18:12</small></p><div class="embed amarelo"><p class="t">⚠️ 2ª advertência</p><p><b>@caio</b> recebeu uma advertência (<b>2/3</b>).<br>Motivo: spam no #geral</p></div></div></div><div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">Randolinha <span class="app">APP</span> <small>hoje às 18:12</small></p><p>Na 3ª advertência ele é banido sozinho, e o aviso vai para o #banidos.</p></div></div></div></div>
+        <div class="hidden sm:flex items-center gap-3">
+          <a href="https://discord.gg/2s4Hn273Kn" class="text-sm font-semibold text-gray-200 hover:text-white px-3.5 py-2 rounded-xl hover:bg-white/5 transition">Servidor de suporte</a>
+          <a href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands" class="inline-flex items-center gap-2 bg-brand hover:bg-brand-hover text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg shadow-brand/25 transition active:scale-[0.98]">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            Adicionar ao Discord
+          </a>
         </div>
-        <div class="abas" role="tablist" aria-label="Veja o Randolinha em ação"><button role="tab" id="aba-entrada" aria-controls="painel-entrada" aria-selected="true">Entrada</button><button role="tab" id="aba-tickets" aria-controls="painel-tickets" aria-selected="false" tabindex="-1">Tickets</button><button role="tab" id="aba-niveis" aria-controls="painel-niveis" aria-selected="false" tabindex="-1">Níveis</button><button role="tab" id="aba-calls" aria-controls="painel-calls" aria-selected="false" tabindex="-1">Calls</button><button role="tab" id="aba-moderacao" aria-controls="painel-moderacao" aria-selected="false" tabindex="-1">Moderação</button></div>
+
+        <button id="mobile-menu-btn" aria-label="Abrir menu" aria-expanded="false" aria-controls="mobile-menu" class="lg:hidden p-2 rounded-lg text-gray-300 hover:text-white hover:bg-white/5 transition">
+          <i data-lucide="menu" class="w-6 h-6"></i>
+        </button>
       </div>
     </div>
-  </section>
 
-  <section class="recursos" id="recursos">
-    <div class="wrap">
-      <h2>Tudo o que o seu servidor precisa, num bot só</h2>
-      <p>Os comandos aparecem quando você digita / no Discord. O /ajuda mostra a lista completa.</p>
-
-      <div class="linha">
-        <div class="texto">
-          <h3>Monta o servidor com um comando</h3>
-          <p>O /setup cria as categorias, os canais, os cargos e os painéis. Já tem servidor pronto? No modo Escolher canais você marca só o que quer.</p>
-          <ul><li>Atualiza sem apagar o que já existe</li><li>Mensagens de boas-vindas e de saída</li><li>Ajustes finos com /configurar</li></ul>
-        </div>
-        <div class="quadro" aria-hidden="true"><div class="dcmini"><ul class="canais-lista">
-          <li><b>📥 Chegou agora?</b></li><li># boas-vindas</li><li># entrada</li><li># volte-sempre</li>
-          <li><b>🎫 Precisa de ajuda?</b></li><li># abrir-ticket</li>
-          <li><b>🏆 Níveis e calls</b></li><li># subiu-de-nível🆙</li><li>🔊 ➕ Criar call</li>
-          <li><b>💬 Conversa</b></li><li># geral</li><li># memes😂</li><li># clipes🎮</li>
-        </ul></div></div>
-      </div>
-
-      <div class="linha">
-        <div class="texto">
-          <h3>Tickets com pontos para a equipe</h3>
-          <p>Quem precisa de ajuda abre um ticket e ganha um canal privado. Quem da equipe reivindicar ganha pontos, e o ranking zera toda segunda.</p>
-          <ul><li>Só a equipe e quem abriu veem o ticket</li><li>Trava contra farm de pontos</li><li>Conversa salva para consultar depois</li></ul>
-        </div>
-        <div class="quadro" aria-hidden="true"><div class="dcmini">
-          <p class="quem" style="margin-bottom:10px">🏆 Ranking de pontos da semana</p>
-          <div class="ranking"><div><span>🥇</span>mari<span>120 pts</span></div><div><span>🥈</span>leo<span>90 pts</span></div><div><span>🥉</span>bia<span>60 pts</span></div></div>
-        </div></div>
-      </div>
-
-      <div class="linha">
-        <div class="texto">
-          <h3>Níveis que dão cargo</h3>
-          <p>Conversar e ficar em call com a galera dá XP. Nos níveis 5, 10, 20, 30 e 50 vem um cargo novo, e quem sobe aparece no #subiu-de-nível.</p>
-          <ul><li>/perfil mostra o nível e o tempo em call</li><li>/ranking-xp com o top 10</li><li>Calls temporárias com nome e limite</li></ul>
-        </div>
-        <div class="quadro" aria-hidden="true"><div class="dcmini">
-          <div class="msg"><span class="av av--bot"><svg aria-hidden="true"><use href="#robo"/></svg></span><div><p class="quem">leo</p><p>Nível <b style="color:#fff">10</b>, 10.240 XP e 14h em call</p><div class="barra"><i style="width:62%"></i></div></div></div>
-        </div></div>
+    <div id="mobile-menu" class="hidden lg:hidden border-t border-white/10 bg-surface-card px-4 pt-3 pb-5 space-y-2">
+      <a href="#recursos" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-200 hover:bg-white/5">Recursos</a>
+      <a href="#comandos" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-200 hover:bg-white/5">Comandos</a>
+      <a href="#novidades" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-200 hover:bg-white/5">Novidades</a>
+      <a href="#perguntas" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-200 hover:bg-white/5">Perguntas</a>
+      <div class="pt-3 mt-2 border-t border-white/10 flex flex-col gap-2">
+        <a href="https://discord.gg/2s4Hn273Kn" class="w-full text-center py-2.5 rounded-xl bg-white/5 text-sm font-semibold text-white">Servidor de suporte</a>
+        <a href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands" class="w-full text-center py-2.5 rounded-xl bg-brand text-sm font-semibold text-white shadow-lg shadow-brand/20">Adicionar ao Discord</a>
       </div>
     </div>
-  </section>
+  </header>
+  <canvas class="lights" aria-hidden="true"></canvas>
 
-  <section class="extras">
-    <div class="wrap">
-      <div class="caixa" id="novidades">
-        <h2>Novidades</h2>
-        <ol class="news">
-          <li><time datetime="2026-12-17">17 dez</time><h3>Site e status ao vivo</h3><p>Esta página mostra se o bot está online agora.</p></li>
-          <li><time datetime="2026-12-15">15 dez</time><h3>Mais gente pode reivindicar tickets</h3><p>Administradores, o cargo da equipe e os cargos da escada de níveis.</p></li>
-          <li><time datetime="2026-12-12">12 dez</time><h3>Escolher canais no /setup</h3><p>Você marca só os canais que quer.</p></li>
-          <li><time datetime="2026-12-09">9 dez</time><h3>Níveis e calls temporárias</h3><p>Cargos por nível, o #subiu-de-nível e a Criar call com nome e limite.</p></li>
+  <main>
+    <!-- HERO -->
+    <section class="hero-pad relative hero-glow pt-14 pb-20 lg:pt-20 lg:pb-28 overflow-hidden">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+
+          <div class="lg:col-span-6 text-center lg:text-left">
+            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 mb-7">
+              <p class="status" id="status" role="status" hidden><i aria-hidden="true"></i><span></span></p>
+              <a href="#novidades" class="inline-flex items-center gap-2 bg-surface-elevated card-border hover:border-brand/50 rounded-full px-3.5 py-1.5 transition group">
+                <span class="bg-brand/20 text-brand-light text-[11px] font-bold px-2 py-0.5 rounded-full">NOVO</span>
+                <span class="text-xs sm:text-sm font-medium text-gray-200">Escolha os canais no /setup</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-gray-400 group-hover:translate-x-0.5 transition-transform"></i>
+              </a>
+            </div>
+
+            <h1 class="font-display font-extrabold tracking-tight text-white mb-6">
+              <span class="nome-hat block w-fit mx-auto lg:mx-0 text-6xl sm:text-7xl lg:text-[5.5rem] leading-none mb-4">Randolinha<svg class="hat" aria-hidden="true"><use href="#gorro"/></svg></span>
+              <span class="block text-3xl sm:text-4xl lg:text-[2.6rem] leading-[1.15]">O bot tudo em um para a sua <span class="text-transparent bg-clip-text bg-gradient-to-r from-[#7983F5] to-[#a78bfa]">comunidade</span></span>
+            </h1>
+
+            <p class="text-base sm:text-lg text-gray-400 leading-relaxed max-w-xl mx-auto lg:mx-0 mb-8">
+              Monte o servidor com um /setup e deixe o Randolinha cuidar da entrada de membros, dos tickets, da moderação, dos níveis e das calls. Sem escrever uma linha de código.
+            </p>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 mb-8">
+              <a href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands" class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-brand hover:bg-brand-hover text-white font-semibold px-7 py-3.5 rounded-xl shadow-xl shadow-brand/25 transition active:scale-[0.98]">
+                <i data-lucide="rocket" class="w-5 h-5"></i>
+                Adicionar ao Discord
+              </a>
+              <a href="#recursos" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-surface-elevated hover:bg-[#1f2536] card-border text-gray-100 font-semibold px-7 py-3.5 rounded-xl transition">
+                Ver recursos
+              </a>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 text-xs sm:text-sm text-gray-400">
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="gift" class="w-4 h-4 text-emerald-400"></i>
+                <span>Todos os comandos <strong class="text-white font-semibold">grátis</strong></span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="languages" class="w-4 h-4 text-emerald-400"></i>
+                <span>Feito em português</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Discord de exemplo com abas -->
+          <div class="lg:col-span-6 mt-12 lg:mt-0">
+            <div class="relative">
+              <span class="robo absolute -top-14 -right-3 sm:-right-6 w-20 h-20 sm:w-24 sm:h-24 z-10 drop-shadow-[0_10px_24px_rgba(34,211,238,0.35)]" aria-hidden="true"><svg><use href="#robo"/></svg><svg class="hat"><use href="#gorro"/></svg></span>
+            <div class="relative rounded-2xl bg-surface-card card-border shadow-2xl shadow-black/60 overflow-hidden">
+              <div class="flex items-center justify-between px-4 py-3 bg-surface-elevated border-b border-white/5">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-red-500/80"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+                  <span class="ml-3 text-xs font-medium text-gray-400">Discord · o seu servidor</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1 px-4 pt-3 border-b border-white/5 text-xs font-medium overflow-x-auto" role="tablist" aria-label="Veja o Randolinha em ação">
+                <button role="tab" aria-selected="true" aria-controls="tab-entrada" data-tab="entrada" class="hero-tab shrink-0 px-3 py-2 border-b-2 border-brand text-white transition">Entrada</button>
+                <button role="tab" aria-selected="false" aria-controls="tab-moderacao" data-tab="moderacao" class="hero-tab shrink-0 px-3 py-2 border-b-2 border-transparent text-gray-400 hover:text-gray-200 transition">Moderação</button>
+                <button role="tab" aria-selected="false" aria-controls="tab-niveis" data-tab="niveis" class="hero-tab shrink-0 px-3 py-2 border-b-2 border-transparent text-gray-400 hover:text-gray-200 transition">Ranking XP</button>
+              </div>
+
+              <!-- Aba Entrada -->
+              <div id="tab-entrada" role="tabpanel" class="hero-tab-content p-5 space-y-4">
+                <div class="bg-surface-discord rounded-xl p-4 space-y-4 border border-white/5">
+                  <div class="flex items-start gap-3">
+                    <span class="robo w-9 h-9 rounded-full bg-[#0f1022] p-1" aria-hidden="true"><svg><use href="#robo"/></svg></span>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span class="text-sm font-semibold text-white">Randolinha</span>
+                        <span class="bg-brand text-[10px] font-bold text-white px-1.5 rounded">APP</span>
+                        <span class="text-[11px] text-gray-400">Hoje às 18:24</span>
+                      </div>
+                      <p class="text-xs text-gray-200 mt-1">
+                        Boas-vindas, <span class="text-[#949cf7] bg-[#5865f2]/20 px-1 rounded font-medium">@leo</span>! Preencha o formulário em <span class="text-[#949cf7] bg-[#5865f2]/20 px-1 rounded">#entrada</span> para liberar o servidor.
+                      </p>
+                      <div class="mt-2 bg-surface-discordDark rounded-lg px-3 py-2.5 border-l-4 border-cyan-400 text-xs">
+                        <p class="font-semibold text-white">📋 Formulário de entrada</p>
+                        <p class="text-gray-300 mt-0.5">Conte quem você é. A equipe analisa e responde rapidinho.</p>
+                        <span class="inline-block mt-2 bg-brand text-white font-semibold px-3 py-1.5 rounded-md">📝 Preencher formulário</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between bg-surface-discordDark rounded-lg px-3 py-2 border-l-4 border-emerald-500">
+                    <div class="text-xs">
+                      <span class="font-semibold text-white">@leo</span> <span class="text-gray-300">foi aprovado e ganhou o cargo</span> <strong class="text-emerald-400">Membro</strong>
+                    </div>
+                    <span class="text-[10px] text-gray-400">✅ aprovado</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Aba Moderação -->
+              <div id="tab-moderacao" role="tabpanel" class="hero-tab-content hidden p-5 space-y-2.5">
+                <div class="flex items-center justify-between bg-surface-elevated p-3 rounded-xl card-border text-xs">
+                  <div class="flex items-center gap-3">
+                    <span class="p-1.5 rounded-lg bg-amber-500/15 text-amber-400"><i data-lucide="shield-alert" class="w-4 h-4"></i></span>
+                    <div>
+                      <p class="font-semibold text-white">2ª advertência (2/3)</p>
+                      <p class="text-gray-400">@caio · Motivo: spam no #geral</p>
+                    </div>
+                  </div>
+                  <span class="text-[11px] text-gray-500">há 2 min</span>
+                </div>
+                <div class="flex items-center justify-between bg-surface-elevated p-3 rounded-xl card-border text-xs">
+                  <div class="flex items-center gap-3">
+                    <span class="p-1.5 rounded-lg bg-red-500/15 text-red-400"><i data-lucide="volume-x" class="w-4 h-4"></i></span>
+                    <div>
+                      <p class="font-semibold text-white">Castigo de 10 minutos</p>
+                      <p class="text-gray-400">@bruno · Motivo: flood de menções</p>
+                    </div>
+                  </div>
+                  <span class="text-[11px] text-gray-500">há 14 min</span>
+                </div>
+                <div class="flex items-center justify-between bg-surface-elevated p-3 rounded-xl card-border text-xs">
+                  <div class="flex items-center gap-3">
+                    <span class="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>
+                    <div>
+                      <p class="font-semibold text-white">Ticket #12 encerrado</p>
+                      <p class="text-gray-400">Atendido por <span class="text-gray-200">@mari</span> · +10 pontos</p>
+                    </div>
+                  </div>
+                  <span class="text-[11px] text-gray-500">há 31 min</span>
+                </div>
+              </div>
+
+              <!-- Aba Ranking XP -->
+              <div id="tab-niveis" role="tabpanel" class="hero-tab-content hidden p-5 space-y-2.5">
+                <div class="flex items-center justify-between bg-surface-elevated p-3 rounded-xl card-border text-xs">
+                  <div class="flex items-center gap-3">
+                    <span class="w-6 text-center font-bold text-amber-400">🥇</span>
+                    <div class="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center font-bold text-white">M</div>
+                    <div>
+                      <p class="font-semibold text-white">mari</p>
+                      <p class="text-gray-400">10.240 XP · ⭐ Nível 10</p>
+                    </div>
+                  </div>
+                  <span class="bg-amber-500/15 text-amber-400 font-bold px-2.5 py-1 rounded-lg">Nível 10</span>
+                </div>
+                <div class="flex items-center justify-between bg-surface-elevated p-3 rounded-xl card-border text-xs">
+                  <div class="flex items-center gap-3">
+                    <span class="w-6 text-center font-bold text-gray-300">🥈</span>
+                    <div class="w-8 h-8 rounded-full bg-pink-500 flex items-center justify-center font-bold text-white">L</div>
+                    <div>
+                      <p class="font-semibold text-white">leo</p>
+                      <p class="text-gray-400">6.410 XP · ⭐ Nível 5</p>
+                    </div>
+                  </div>
+                  <span class="bg-white/10 text-gray-200 font-bold px-2.5 py-1 rounded-lg">Nível 8</span>
+                </div>
+                <div class="flex items-center justify-between bg-surface-elevated p-3 rounded-xl card-border text-xs">
+                  <div class="flex items-center gap-3">
+                    <span class="w-6 text-center font-bold text-orange-400">🥉</span>
+                    <div class="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center font-bold text-white">B</div>
+                    <div>
+                      <p class="font-semibold text-white">bia</p>
+                      <p class="text-gray-400">2.900 XP · ⭐ Nível 5</p>
+                    </div>
+                  </div>
+                  <span class="bg-white/10 text-gray-200 font-bold px-2.5 py-1 rounded-lg">Nível 5</span>
+                </div>
+              </div>
+            </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- FAIXA DE COMANDOS -->
+    <section id="comandos" class="scroll-mt-20 py-10 border-y border-white/5 bg-surface-card/40 overflow-hidden">
+      <p class="text-center text-sm font-semibold text-gray-400 mb-6">Comandos que o Randolinha entende (o /ajuda mostra todos)</p>
+      <div class="marquee-wrapper relative flex overflow-hidden">
+        <div class="flex animate-marquee whitespace-nowrap gap-6 pr-6">
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center"><i data-lucide="zap" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/setup</p><p class="text-[11px] text-gray-400">Monta o servidor</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center"><i data-lucide="sliders" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/configurar</p><p class="text-[11px] text-gray-400">Canais, cargos e textos</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center"><i data-lucide="award" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/perfil</p><p class="text-[11px] text-gray-400">Nível e tempo em call</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-red-500/15 text-red-400 flex items-center justify-center"><i data-lucide="flame" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/ranking-xp</p><p class="text-[11px] text-gray-400">Top 10 de XP</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center"><i data-lucide="shield-alert" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/adv</p><p class="text-[11px] text-gray-400">Advertência (3ª = ban)</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center"><i data-lucide="volume-x" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/castigo</p><p class="text-[11px] text-gray-400">Silencia por um tempo</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-pink-500/15 text-pink-400 flex items-center justify-center"><i data-lucide="trash-2" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/limpar</p><p class="text-[11px] text-gray-400">Apaga até 100 mensagens</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center"><i data-lucide="user-check" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/upar</p><p class="text-[11px] text-gray-400">Sobe na escada de cargos</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center"><i data-lucide="ticket" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/painel-tickets</p><p class="text-[11px] text-gray-400">Menu para abrir tickets</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center"><i data-lucide="terminal" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/ajuda</p><p class="text-[11px] text-gray-400">Lista todos os comandos</p></div>
+          </div>
+<div class="contents" aria-hidden="true">
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center"><i data-lucide="zap" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/setup</p><p class="text-[11px] text-gray-400">Monta o servidor</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center"><i data-lucide="sliders" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/configurar</p><p class="text-[11px] text-gray-400">Canais, cargos e textos</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center"><i data-lucide="award" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/perfil</p><p class="text-[11px] text-gray-400">Nível e tempo em call</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-red-500/15 text-red-400 flex items-center justify-center"><i data-lucide="flame" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/ranking-xp</p><p class="text-[11px] text-gray-400">Top 10 de XP</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center"><i data-lucide="shield-alert" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/adv</p><p class="text-[11px] text-gray-400">Advertência (3ª = ban)</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center"><i data-lucide="volume-x" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/castigo</p><p class="text-[11px] text-gray-400">Silencia por um tempo</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-pink-500/15 text-pink-400 flex items-center justify-center"><i data-lucide="trash-2" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/limpar</p><p class="text-[11px] text-gray-400">Apaga até 100 mensagens</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center"><i data-lucide="user-check" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/upar</p><p class="text-[11px] text-gray-400">Sobe na escada de cargos</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center"><i data-lucide="ticket" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/painel-tickets</p><p class="text-[11px] text-gray-400">Menu para abrir tickets</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center"><i data-lucide="terminal" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/ajuda</p><p class="text-[11px] text-gray-400">Lista todos os comandos</p></div>
+          </div>
+</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RECURSOS -->
+    <div id="recursos" class="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 space-y-28 lg:space-y-36">
+
+      <!-- /setup -->
+      <section class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-brand-light bg-brand/10 px-3 py-1 rounded-full mb-4">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Configuração
+          </span>
+          <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-5">Monte o servidor inteiro com um /setup</h2>
+          <p class="text-gray-400 text-base sm:text-lg leading-relaxed mb-6">
+            O Randolinha cria as categorias, os canais, os cargos e os painéis. Já tem um servidor pronto? No modo Escolher canais você marca só o que quer.
+          </p>
+          <ul class="space-y-3 text-sm text-gray-300">
+            <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-400 shrink-0"></i> Atualiza sem apagar o que já existe</li>
+            <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-400 shrink-0"></i> Mensagens de boas-vindas e de saída editáveis</li>
+            <li class="flex items-center gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-400 shrink-0"></i> Ajustes finos com /configurar</li>
+          </ul>
+        </div>
+        <div class="bg-surface-card card-border rounded-2xl p-6 shadow-2xl">
+          <div class="flex items-center justify-between mb-5">
+            <h3 class="text-sm font-bold text-white">Canais criados pelo /setup</h3>
+            <span class="text-[11px] bg-emerald-500/15 text-emerald-400 px-2.5 py-0.5 rounded-full font-semibold">Pronto em segundos</span>
+          </div>
+          <div class="bg-surface-discordDeep rounded-xl border border-white/5 p-4 grid sm:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-400">
+            <div><p class="text-[11px] font-bold text-gray-200 mt-1 mb-1">📥 Chegou agora?</p><p class="py-1"># boas-vindas</p><p class="py-1"># entrada</p><p class="py-1"># volte-sempre</p></div>
+            <div><p class="text-[11px] font-bold text-gray-200 mt-1 mb-1">🎫 Precisa de ajuda?</p><p class="py-1"># abrir-ticket</p><p class="text-[11px] font-bold text-gray-200 mt-3 mb-1">🏆 Níveis e calls</p><p class="py-1"># subiu-de-nível</p><p class="py-1">🔊 ➕ Criar call</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Boas-vindas e formulário (invertido) -->
+      <section class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+        <div class="order-2 lg:order-1 bg-surface-card card-border rounded-2xl p-6 shadow-2xl">
+          <div class="flex items-center gap-2 text-xs text-gray-400 mb-4">
+            <i data-lucide="hash" class="w-4 h-4"></i>
+            <span class="font-semibold text-gray-200">entrada</span>
+          </div>
+          <div class="bg-surface-discord rounded-xl p-4 space-y-3 border border-white/5">
+            <div class="flex items-center gap-2">
+              <span class="robo w-7 h-7 rounded-full bg-[#0f1022] p-0.5" aria-hidden="true"><svg><use href="#robo"/></svg></span>
+              <span class="text-sm font-semibold text-white">Randolinha</span>
+              <span class="bg-brand text-[10px] font-bold text-white px-1.5 rounded">APP</span>
+              <span class="text-[11px] text-gray-400">Agora</span>
+            </div>
+            <div class="rounded-xl bg-surface-discordDark border-l-4 border-emerald-500 p-4 text-sm">
+              <p class="font-bold text-white">✅ Formulário aprovado</p>
+              <p class="text-gray-300 mt-1"><b class="text-white">bruno</b> foi aprovado por <b class="text-white">mari</b> e ganhou o cargo <b class="text-white">Membro</b>.</p>
+              <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-black/20 rounded-lg p-2"><p class="text-gray-400">Nome</p><p class="text-white font-medium">Bruno</p></div>
+                <div class="bg-black/20 rounded-lg p-2"><p class="text-gray-400">Idade</p><p class="text-white font-medium">17</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="order-1 lg:order-2">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-pink-400 bg-pink-500/10 px-3 py-1 rounded-full mb-4">
+            <i data-lucide="party-popper" class="w-3.5 h-3.5"></i> Primeira impressão
+          </span>
+          <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-5">Boas-vindas e formulário de entrada</h2>
+          <p class="text-gray-400 text-base sm:text-lg leading-relaxed mb-6">
+            Quem chega é recebido no #boas-vindas e preenche um formulário. A equipe aprova com um clique, o membro ganha o cargo e pode até ter o apelido trocado pelo nome do formulário.
+          </p>
+          <a href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands" class="inline-flex items-center gap-2 text-sm font-semibold text-brand-light hover:text-white transition">
+            Adicionar ao servidor <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </a>
+        </div>
+      </section>
+
+      <!-- Níveis e XP -->
+      <section class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-amber-400 bg-amber-500/10 px-3 py-1 rounded-full mb-4">
+            <i data-lucide="award" class="w-3.5 h-3.5"></i> Engajamento
+          </span>
+          <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-5">Níveis e XP que dão cargo</h2>
+          <p class="text-gray-400 text-base sm:text-lg leading-relaxed mb-6">
+            Conversar e ficar em call com a galera dá XP. Nos níveis 5, 10, 20, 30 e 50 o membro ganha um cargo novo, e quem sobe aparece no #subiu-de-nível.
+          </p>
+          <div class="flex flex-wrap gap-2 text-xs font-medium text-gray-300">
+            <span class="bg-surface-elevated card-border px-3 py-1.5 rounded-lg">Cargos por nível</span>
+            <span class="bg-surface-elevated card-border px-3 py-1.5 rounded-lg">XP em call</span>
+            <span class="bg-surface-elevated card-border px-3 py-1.5 rounded-lg">/perfil e /ranking-xp</span>
+          </div>
+        </div>
+        <div class="bg-surface-card card-border rounded-2xl p-6 shadow-2xl space-y-4">
+          <div class="bg-surface-elevated card-border rounded-xl p-4">
+            <div class="flex items-center justify-between mb-3">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-white font-bold">M</div>
+                <div>
+                  <p class="text-sm font-bold text-white">mari</p>
+                  <p class="text-xs text-amber-400 font-medium">Ranking #1 · 14h em call</p>
+                </div>
+              </div>
+              <div class="text-right">
+                <p class="text-[11px] text-gray-400 font-semibold">Nível</p>
+                <p class="text-2xl font-display font-extrabold text-white leading-none">10</p>
+              </div>
+            </div>
+            <div class="w-full bg-black/40 h-2.5 rounded-full overflow-hidden">
+              <div class="bg-gradient-to-r from-brand to-amber-400 h-full rounded-full w-[12%]"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-gray-400 mt-1.5">
+              <span>10.240 XP</span>
+              <span>12.100 XP para o nível 11</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="bg-surface-elevated card-border p-3 rounded-xl flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              <span class="text-gray-200 font-medium">Nível 5 → ⭐ Nível 5</span>
+            </div>
+            <div class="bg-surface-elevated card-border p-3 rounded-xl flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-brand-light"></span>
+              <span class="text-gray-200 font-medium">Nível 10 → ⭐ Nível 10</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Moderação e tickets (invertido) -->
+      <section class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+        <div class="order-2 lg:order-1 bg-surface-card card-border rounded-2xl p-6 shadow-2xl space-y-3">
+          <div class="flex items-center justify-between bg-surface-elevated p-3.5 rounded-xl card-border">
+            <div class="flex items-center gap-3">
+              <span class="p-2 rounded-lg bg-brand/15 text-brand-light"><i data-lucide="ticket" class="w-4 h-4"></i></span>
+              <div>
+                <p class="text-sm font-bold text-white">Ticket #12: dúvida sobre cargo</p>
+                <p class="text-xs text-gray-400">Aberto por @leo · reivindicado por @mari</p>
+              </div>
+            </div>
+            <span class="text-[11px] bg-amber-500/15 text-amber-400 font-semibold px-2 py-0.5 rounded-md">Aberto</span>
+          </div>
+          <div class="bg-surface-elevated p-4 rounded-xl card-border space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-gray-200 flex items-center gap-1.5"><i data-lucide="shield" class="w-3.5 h-3.5 text-emerald-400"></i> Advertências (na 3ª, banimento)</span>
+              <span class="text-emerald-400 font-semibold">Ativado</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-gray-200 flex items-center gap-1.5"><i data-lucide="shield-alert" class="w-3.5 h-3.5 text-emerald-400"></i> Canal anti-raid #não-escreva-aqui</span>
+              <span class="text-emerald-400 font-semibold">Ativado</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-gray-200 flex items-center gap-1.5"><i data-lucide="trash-2" class="w-3.5 h-3.5 text-emerald-400"></i> /castigo e /limpar</span>
+              <span class="text-emerald-400 font-semibold">Ativado</span>
+            </div>
+          </div>
+        </div>
+        <div class="order-1 lg:order-2">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full mb-4">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Segurança
+          </span>
+          <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-5">Moderação e tickets organizados</h2>
+          <p class="text-gray-400 text-base sm:text-lg leading-relaxed mb-6">
+            Advertências com banimento automático na terceira, castigo, limpeza de chat e um canal-armadilha que expulsa contas de raid. Quem precisa de ajuda abre um ticket privado, e a equipe ganha pontos por atender.
+          </p>
+        </div>
+      </section>
+
+      <!-- Calls e reações -->
+      <section class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-cyan-400 bg-cyan-500/10 px-3 py-1 rounded-full mb-4">
+            <i data-lucide="mic" class="w-3.5 h-3.5"></i> Comunidade
+          </span>
+          <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-5">Calls temporárias, reações e pontos da equipe</h2>
+          <p class="text-gray-400 text-base sm:text-lg leading-relaxed mb-6">
+            Cada um cria a própria call com nome e limite, e ela some quando fica vazia. Nos canais de memes e clipes o Randolinha reage sozinho, e a equipe tem ranking semanal de pontos.
+          </p>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-3.5">
+          <div class="bg-surface-card card-border card-border-hover p-4 rounded-2xl transition">
+            <div class="flex items-center gap-2.5 mb-2">
+              <span class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center"><i data-lucide="mic" class="w-4 h-4"></i></span>
+              <span class="text-sm font-bold text-white">Criar call</span>
+            </div>
+            <p class="text-xs text-gray-400">🔊 squad do leo criada, até 5 pessoas.</p>
+          </div>
+          <div class="bg-surface-card card-border card-border-hover p-4 rounded-2xl transition">
+            <div class="flex items-center gap-2.5 mb-2">
+              <span class="w-8 h-8 rounded-lg bg-red-500/15 text-red-400 flex items-center justify-center"><i data-lucide="flame" class="w-4 h-4"></i></span>
+              <span class="text-sm font-bold text-white">Reações automáticas</span>
+            </div>
+            <p class="text-xs text-gray-400">🔥 😂 em toda foto, vídeo e link do canal.</p>
+          </div>
+          <div class="bg-surface-card card-border card-border-hover p-4 rounded-2xl transition">
+            <div class="flex items-center gap-2.5 mb-2">
+              <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center"><i data-lucide="award" class="w-4 h-4"></i></span>
+              <span class="text-sm font-bold text-white">Pontos da equipe</span>
+            </div>
+            <p class="text-xs text-gray-400">/ranking-pontos zera toda segunda.</p>
+          </div>
+          <div class="bg-surface-card card-border card-border-hover p-4 rounded-2xl transition">
+            <div class="flex items-center gap-2.5 mb-2">
+              <span class="w-8 h-8 rounded-lg bg-brand/15 text-brand-light flex items-center justify-center"><i data-lucide="user-check" class="w-4 h-4"></i></span>
+              <span class="text-sm font-bold text-white">/upar e /rebaixar</span>
+            </div>
+            <p class="text-xs text-gray-400">Sobe ou desce o membro na escada de cargos.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 3 DESTAQUES -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="bg-surface-card card-border card-border-hover p-7 rounded-2xl transition">
+          <div class="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-5"><i data-lucide="shield" class="w-5 h-5"></i></div>
+          <h3 class="font-display text-lg font-bold text-white mb-2">Proteja o seu servidor</h3>
+          <p class="text-sm text-gray-400 leading-relaxed">Advertências, castigo e o canal anti-raid seguram a bagunça mesmo quando a equipe não está online.</p>
+        </div>
+        <div class="bg-surface-card card-border card-border-hover p-7 rounded-2xl transition">
+          <div class="w-11 h-11 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center mb-5"><i data-lucide="gift" class="w-5 h-5"></i></div>
+          <h3 class="font-display text-lg font-bold text-white mb-2">Grátis de verdade</h3>
+          <p class="text-sm text-gray-400 leading-relaxed">Não tem plano pago nem comando bloqueado. Tudo o que está nesta página já funciona no seu servidor.</p>
+        </div>
+        <div class="bg-surface-card card-border card-border-hover p-7 rounded-2xl transition">
+          <div class="w-11 h-11 rounded-xl bg-brand/15 text-brand-light flex items-center justify-center mb-5"><i data-lucide="sliders" class="w-5 h-5"></i></div>
+          <h3 class="font-display text-lg font-bold text-white mb-2">Do jeito do seu servidor</h3>
+          <p class="text-sm text-gray-400 leading-relaxed">Escolha canais e cargos, edite as mensagens automáticas e defina a idade mínima com o /configurar.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOVIDADES E PERGUNTAS -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 grid lg:grid-cols-2 gap-6 items-start">
+      <div id="novidades" class="scroll-mt-24 bg-surface-card card-border rounded-2xl p-7">
+        <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-5">Novidades</h2>
+        <ol class="divide-y divide-white/5">
+          <li class="grid grid-cols-[64px_1fr] gap-x-3 py-3.5"><time datetime="2026-12-17" class="row-span-2 text-sm font-semibold text-brand-light">17 dez</time><p class="font-semibold text-white text-sm">Site novo com status ao vivo</p><p class="text-sm text-gray-400">Esta página mostra se o bot está online agora.</p></li>
+          <li class="grid grid-cols-[64px_1fr] gap-x-3 py-3.5"><time datetime="2026-12-15" class="row-span-2 text-sm font-semibold text-brand-light">15 dez</time><p class="font-semibold text-white text-sm">Mais gente pode reivindicar tickets</p><p class="text-sm text-gray-400">Administradores, o cargo da equipe e os cargos da escada de níveis.</p></li>
+          <li class="grid grid-cols-[64px_1fr] gap-x-3 py-3.5"><time datetime="2026-12-12" class="row-span-2 text-sm font-semibold text-brand-light">12 dez</time><p class="font-semibold text-white text-sm">Escolher canais no /setup</p><p class="text-sm text-gray-400">Você marca só os canais que quer.</p></li>
+          <li class="grid grid-cols-[64px_1fr] gap-x-3 py-3.5"><time datetime="2026-12-09" class="row-span-2 text-sm font-semibold text-brand-light">9 dez</time><p class="font-semibold text-white text-sm">Níveis e calls temporárias</p><p class="text-sm text-gray-400">Cargos por nível, o #subiu-de-nível e a Criar call com nome e limite.</p></li>
         </ol>
       </div>
-      <div class="caixa faq" id="perguntas">
-        <h2>Perguntas</h2>
-        <details><summary>Quanto custa?</summary><p>Nada. Todos os comandos são grátis.</p></details>
-        <details><summary>Por que ele pede administrador?</summary><p>Para criar canais e cargos no /setup. Depois, arraste o cargo dele para cima de Membro e Equipe.</p></details>
-        <details><summary>Ele toca música?</summary><p>Não. E por enquanto só fala português.</p></details>
-        <details><summary>Que dados ele guarda?</summary><p>Formulários, XP, pontos e advertências de cada servidor. Detalhes na <a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/PRIVACIDADE.md">política de privacidade</a>.</p></details>
-        <details><summary>Tenho uma dúvida. Onde pergunto?</summary><p>No <a href="https://discord.gg/2s4Hn273Kn">servidor do Randolinha</a>. Lá também dá para sugerir comandos e avisar de erros.</p></details>
-        <details><summary>Quem fez o Randolinha?</summary><p>O Tio.Rafas, para o servidor dos amigos. O código é aberto no <a href="https://github.com/LukasDevBR/randolinha">GitHub</a>.</p></details>
+      <div id="perguntas" class="faq scroll-mt-24 bg-surface-card card-border rounded-2xl p-7">
+        <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-5">Perguntas</h2>
+        <div class="divide-y divide-white/5">
+          <details><summary class="flex items-center justify-between gap-4 py-4 font-semibold text-white">Quanto custa?<i data-lucide="plus" class="w-4 h-4 text-brand-light shrink-0"></i></summary><p class="pb-4 text-sm text-gray-400 leading-relaxed">Nada. Todos os comandos são grátis.</p></details>
+          <details><summary class="flex items-center justify-between gap-4 py-4 font-semibold text-white">Por que ele pede administrador?<i data-lucide="plus" class="w-4 h-4 text-brand-light shrink-0"></i></summary><p class="pb-4 text-sm text-gray-400 leading-relaxed">Para criar canais e cargos no /setup. Depois, arraste o cargo dele para cima de Membro e Equipe.</p></details>
+          <details><summary class="flex items-center justify-between gap-4 py-4 font-semibold text-white">Ele toca música?<i data-lucide="plus" class="w-4 h-4 text-brand-light shrink-0"></i></summary><p class="pb-4 text-sm text-gray-400 leading-relaxed">Não. E por enquanto só fala português.</p></details>
+          <details><summary class="flex items-center justify-between gap-4 py-4 font-semibold text-white">Que dados ele guarda?<i data-lucide="plus" class="w-4 h-4 text-brand-light shrink-0"></i></summary><p class="pb-4 text-sm text-gray-400 leading-relaxed">Formulários, XP, pontos e advertências de cada servidor. Detalhes na <a class="text-brand-light hover:text-white underline" href="https://github.com/LukasDevBR/randolinha/blob/main/docs/PRIVACIDADE.md">política de privacidade</a>.</p></details>
+          <details><summary class="flex items-center justify-between gap-4 py-4 font-semibold text-white">Tenho uma dúvida. Onde pergunto?<i data-lucide="plus" class="w-4 h-4 text-brand-light shrink-0"></i></summary><p class="pb-4 text-sm text-gray-400 leading-relaxed">No <a class="text-brand-light hover:text-white underline" href="https://discord.gg/2s4Hn273Kn">servidor do Randolinha</a>. Lá também dá para sugerir comandos e avisar de erros.</p></details>
+          <details><summary class="flex items-center justify-between gap-4 py-4 font-semibold text-white">Quem fez o Randolinha?<i data-lucide="plus" class="w-4 h-4 text-brand-light shrink-0"></i></summary><p class="pb-4 text-sm text-gray-400 leading-relaxed">O Tio.Rafas, para o servidor dos amigos. O código é aberto no <a class="text-brand-light hover:text-white underline" href="https://github.com/LukasDevBR/randolinha">GitHub</a>.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA FINAL -->
+    <section id="cta-final" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1b213a] via-[#151a2e] to-[#0f1320] card-border px-6 py-16 sm:px-12 text-center shadow-2xl">
+        <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(88,101,242,0.28),transparent_65%)]"></div>
+        <div class="relative z-10 max-w-2xl mx-auto">
+          <span class="robo w-24 h-24 mt-6 mb-6" aria-hidden="true"><svg><use href="#robo"/></svg><svg class="hat"><use href="#gorro"/></svg></span>
+          <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-5">Coloque o Randolinha no seu servidor</h2>
+          <p class="text-gray-300 text-base sm:text-lg mb-8">Adicione, rode o /setup e em menos de dois minutos o servidor está pronto.</p>
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+            <a href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-brand hover:bg-brand-hover text-white font-semibold px-8 py-4 rounded-xl shadow-xl shadow-brand/30 transition active:scale-[0.98]">
+              <i data-lucide="plus-circle" class="w-5 h-5"></i>
+              Adicionar ao Discord, é grátis
+            </a>
+            <a href="https://discord.gg/2s4Hn273Kn" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 card-border text-white font-semibold px-8 py-4 rounded-xl transition">
+              Entrar no servidor de suporte
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- RODAPÉ -->
+  <footer id="suporte" class="border-t border-white/10 bg-surface-card pt-16 pb-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-10 pb-12 border-b border-white/5">
+        <div class="col-span-2 md:col-span-1">
+          <a href="#" class="flex items-center gap-2 mb-4">
+            <span class="robo w-8 h-8" aria-hidden="true"><svg><use href="#robo"/></svg></span>
+            <span class="font-display font-extrabold text-lg text-white">Randolinha</span>
+          </a>
+          <p class="text-xs text-gray-400 leading-relaxed">O bot em português para montar, proteger e animar o seu servidor do Discord.</p>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-white mb-4">Funcionalidades</h4>
+          <ul class="space-y-2.5 text-sm text-gray-400">
+            <li><a href="#recursos" class="hover:text-white transition">Boas-vindas</a></li>
+            <li><a href="#recursos" class="hover:text-white transition">Níveis e XP</a></li>
+            <li><a href="#recursos" class="hover:text-white transition">Moderação</a></li>
+            <li><a href="#recursos" class="hover:text-white transition">Tickets</a></li>
+            <li><a href="#recursos" class="hover:text-white transition">Calls temporárias</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-white mb-4">Bot</h4>
+          <ul class="space-y-2.5 text-sm text-gray-400">
+            <li><a href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands" class="hover:text-white transition">Adicionar ao Discord</a></li>
+            <li><a href="#comandos" class="hover:text-white transition">Comandos</a></li>
+            <li><a href="#novidades" class="hover:text-white transition">Novidades</a></li>
+            <li><a href="#perguntas" class="hover:text-white transition">Perguntas</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-white mb-4">Suporte</h4>
+          <ul class="space-y-2.5 text-sm text-gray-400">
+            <li><a href="https://discord.gg/2s4Hn273Kn" class="hover:text-white transition">Servidor de suporte</a></li>
+            <li><a href="#" class="hover:text-white transition">Status do bot</a></li>
+            <li><a href="https://github.com/LukasDevBR/randolinha/issues" class="hover:text-white transition">Avisar de um erro</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-white mb-4">Sobre</h4>
+          <ul class="space-y-2.5 text-sm text-gray-400">
+            <li><a href="https://github.com/LukasDevBR/randolinha" class="hover:text-white transition">Código no GitHub</a></li>
+            <li><a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/TERMOS.md" class="hover:text-white transition">Termos de uso</a></li>
+            <li><a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/PRIVACIDADE.md" class="hover:text-white transition">Privacidade</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-500">
+        <p>© 2026 lukasdevbr <span class="visits" id="visits" hidden></span></p>
+        <div class="flex items-center gap-4">
+          <a href="https://discord.gg/2s4Hn273Kn" aria-label="Servidor do Randolinha no Discord" class="hover:text-white transition"><svg class="w-4 h-4"><use href="#dclogo"/></svg></a>
+          <a href="https://github.com/LukasDevBR/randolinha" aria-label="GitHub" class="hover:text-white transition"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.6-1.4-1.4-1.8-1.4-1.8-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.3 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></svg></a>
+        </div>
       </div>
     </div>
-  </section>
+  </footer>
 
-  <section class="final">
-    <div class="wrap">
-      <div class="cartao">
-        <div class="mascote" aria-hidden="true"><svg><use href="#robo"/></svg><svg class="hat"><use href="#gorro"/></svg></div>
-        <h2>Coloque o Randolinha no seu servidor</h2>
-        <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1577047837361967255&amp;permissions=1099932232918&amp;scope=bot+applications.commands"><svg aria-hidden="true"><use href="#dclogo"/></svg>Adicionar ao Discord</a>
-      </div>
-    </div>
-  </section>
-</main>
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" integrity="sha384-hJnF5AwidE18GSWTAGHv3ByzzvfNZ1Tcx5y1UUV3WkauuMCEzBJBMSwSt/PUPXnM" crossorigin="anonymous"></script>
+  <script>
+    if (window.lucide) lucide.createIcons();
 
-<footer>
-  <div class="wrap">
-    <a class="logo" href="#"><svg aria-hidden="true"><use href="#robo"/></svg>Randolinha</a>
-    <nav aria-label="Links">
-      <a href="https://discord.gg/2s4Hn273Kn">Servidor de suporte</a>
-      <a href="https://github.com/LukasDevBR/randolinha">GitHub</a>
-      <a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/TERMOS.md">Termos de uso</a>
-      <a href="https://github.com/LukasDevBR/randolinha/blob/main/docs/PRIVACIDADE.md">Privacidade</a>
-    </nav>
-    <span class="visits" id="visits" hidden></span>
-    <span class="copy">© 2026 lukasdevbr</span>
-  </div>
-</footer>
-
-<script>
-  // abas do Discord de exemplo (as setas também trocam de aba)
-  const botoes = [...document.querySelectorAll('.abas [role="tab"]')];
-  const escolher = (b, foco) => {
-    for (const x of botoes) {
-      const sim = x === b;
-      x.setAttribute('aria-selected', sim);
-      x.tabIndex = sim ? 0 : -1;
-      document.getElementById(x.getAttribute('aria-controls')).hidden = !sim;
-    }
-    const id = b.id.replace('aba-', '');
-    for (const li of document.querySelectorAll('.dc li')) li.classList.toggle('on', li.dataset.canal === id);
-    if (foco) b.focus();
-  };
-  botoes.forEach((b, i) => {
-    b.addEventListener('click', () => escolher(b));
-    b.addEventListener('keydown', (e) => {
-      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (d) { e.preventDefault(); escolher(botoes[(i + d + botoes.length) % botoes.length], true); }
+    // menu do celular
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    mobileMenuBtn.addEventListener('click', () => {
+      const aberto = mobileMenu.classList.toggle('hidden') === false;
+      mobileMenuBtn.setAttribute('aria-expanded', aberto);
     });
-  });
-</script>
+    mobileMenu.addEventListener('click', (e) => { if (e.target.closest('a')) { mobileMenu.classList.add('hidden'); mobileMenuBtn.setAttribute('aria-expanded', false); } });
+
+    // abas do Discord de exemplo
+    const heroTabs = [...document.querySelectorAll('.hero-tab')];
+    const escolher = (tab, foco) => {
+      for (const t of heroTabs) {
+        const sim = t === tab;
+        t.classList.toggle('border-brand', sim); t.classList.toggle('text-white', sim);
+        t.classList.toggle('border-transparent', !sim); t.classList.toggle('text-gray-400', !sim);
+        t.setAttribute('aria-selected', sim); t.tabIndex = sim ? 0 : -1;
+        document.getElementById('tab-' + t.dataset.tab).classList.toggle('hidden', !sim);
+      }
+      if (foco) tab.focus();
+    };
+    heroTabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => escolher(tab));
+      tab.addEventListener('keydown', (e) => {
+        const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (d) { e.preventDefault(); escolher(heroTabs[(i + d + heroTabs.length) % heroTabs.length], true); }
+      });
+    });
+  </script>
 <script data-goatcounter="https://randolinha.goatcounter.com/count" async src="https://gc.zgo.at/count.v4.js" integrity="sha384-nRw6qfbWyJha9LhsOtSb2YJDyZdKvvCFh0fJYlkquSFjUxp9FVNugbfy8q1jdxI+" crossorigin="anonymous"></script>
 <script>
   // contador de visitas (GoatCounter, sem cookies); some se o serviço não responder
