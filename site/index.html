@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Synux: bot de Discord para o seu servidor</title>
-  <meta name="description" content="Bot de Discord em português: monta o servidor com um /setup e cuida da entrada, dos tickets, da moderação, dos níveis e das calls. Grátis.">
+  <meta name="description" content="Bot de Discord em português: monta o servidor com um /setup e cuida da entrada, dos tickets, da moderação, dos níveis, das calls e das vendas por Pix. Grátis.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Synux: bot de Discord para o seu servidor">
-  <meta property="og:description" content="Monta o servidor com um /setup e cuida da entrada, dos tickets, da moderação, dos níveis e das calls.">
+  <meta property="og:description" content="Monta o servidor com um /setup e cuida da entrada, dos tickets, da moderação, dos níveis, das calls e das vendas por Pix.">
   <meta property="og:image" content="https://lukasdevbr.github.io/synux/share.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://lukasdevbr.github.io/synux/">
@@ -159,9 +159,9 @@
           <div class="lg:col-span-6 text-center lg:text-left">
             <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 mb-7">
               <p class="status" id="status" role="status" hidden><i aria-hidden="true"></i><span></span></p>
-              <a href="#novidades" class="inline-flex items-center gap-2 bg-surface-elevated card-border hover:border-brand/50 rounded-full px-3.5 py-1.5 transition group">
+              <a href="#loja" class="inline-flex items-center gap-2 bg-surface-elevated card-border hover:border-brand/50 rounded-full px-3.5 py-1.5 transition group">
                 <span class="bg-brand/20 text-brand-light text-[11px] font-bold px-2 py-0.5 rounded-full">NOVO</span>
-                <span class="text-xs sm:text-sm font-medium text-gray-200">Escolha os canais no /setup</span>
+                <span class="text-xs sm:text-sm font-medium text-gray-200">Venda pelo Discord com Pix</span>
                 <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-gray-400 group-hover:translate-x-0.5 transition-transform"></i>
               </a>
             </div>
@@ -172,7 +172,7 @@
             </h1>
 
             <p class="text-base sm:text-lg text-gray-400 leading-relaxed max-w-xl mx-auto lg:mx-0 mb-8">
-              Monte o servidor com um /setup e deixe o Synux cuidar da entrada de membros, dos tickets, da moderação, dos níveis e das calls. Sem escrever uma linha de código.
+              Monte o servidor com um /setup e deixe o Synux cuidar da entrada de membros, dos tickets, da moderação, dos níveis, das calls e até das vendas por Pix. Sem escrever uma linha de código.
             </p>
 
             <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 mb-8">
@@ -343,6 +343,10 @@
             <div class="text-left"><p class="text-sm font-bold text-white">/perfil</p><p class="text-[11px] text-gray-400">Nível e tempo em call</p></div>
           </div>
           <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center"><i data-lucide="shopping-cart" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/loja</p><p class="text-[11px] text-gray-400">Vendas com Pix</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
             <span class="w-8 h-8 rounded-lg bg-red-500/15 text-red-400 flex items-center justify-center"><i data-lucide="flame" class="w-4 h-4"></i></span>
             <div class="text-left"><p class="text-sm font-bold text-white">/ranking-xp</p><p class="text-[11px] text-gray-400">Top 10 de XP</p></div>
           </div>
@@ -382,6 +386,10 @@
           <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
             <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center"><i data-lucide="award" class="w-4 h-4"></i></span>
             <div class="text-left"><p class="text-sm font-bold text-white">/perfil</p><p class="text-[11px] text-gray-400">Nível e tempo em call</p></div>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
+            <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center"><i data-lucide="shopping-cart" class="w-4 h-4"></i></span>
+            <div class="text-left"><p class="text-sm font-bold text-white">/loja</p><p class="text-[11px] text-gray-400">Vendas com Pix</p></div>
           </div>
           <div class="inline-flex items-center gap-3 bg-surface-elevated card-border px-5 py-2.5 rounded-xl">
             <span class="w-8 h-8 rounded-lg bg-red-500/15 text-red-400 flex items-center justify-center"><i data-lucide="flame" class="w-4 h-4"></i></span>
@@ -618,6 +626,47 @@
           </div>
         </div>
       </section>
+
+      <!-- Loja com Pix -->
+      <section id="loja" class="scroll-mt-24 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+        <div class="order-2 lg:order-1 bg-surface-card card-border rounded-2xl p-6 shadow-2xl space-y-3">
+          <div class="bg-surface-elevated p-4 rounded-xl card-border border-l-4 border-l-brand">
+            <p class="text-xs font-semibold text-gray-400 mb-1">Loja do servidor</p>
+            <p class="text-sm font-bold text-white mb-3">Produtos</p>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div><p class="font-bold text-white">Spotify Lite</p><p class="text-gray-200"><b>R$ 9,90</b> no Pix</p><p class="text-gray-400">12 em estoque</p></div>
+              <div><p class="font-bold text-white">YouTube Premium</p><p class="text-gray-200"><b>R$ 14,90</b> no Pix</p><p class="text-gray-400">Esgotado</p></div>
+            </div>
+            <div class="flex gap-2 mt-4">
+              <span class="text-xs font-semibold text-white bg-emerald-600 px-3 py-1.5 rounded-md">Comprar com Pix</span>
+              <span class="text-xs font-semibold text-gray-200 bg-white/10 px-3 py-1.5 rounded-md">Meu pedido</span>
+            </div>
+          </div>
+          <div class="bg-surface-elevated p-4 rounded-xl card-border border-l-4 border-l-emerald-500">
+            <p class="text-sm font-bold text-white mb-2">Venda concluída #3</p>
+            <div class="grid grid-cols-3 gap-3 text-xs">
+              <div><p class="font-semibold text-gray-200">Produto</p><p class="text-gray-400">Spotify Lite</p></div>
+              <div><p class="font-semibold text-gray-200">Valor</p><p class="text-gray-400">R$ 9,90</p></div>
+              <div><p class="font-semibold text-gray-200">Avaliação</p><p class="text-amber-400">★★★★★ 5/5</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="order-1 lg:order-2">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full mb-4">
+            <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Vendas
+          </span>
+          <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-5">Loja com Pix dentro do Discord</h2>
+          <p class="text-gray-400 text-base sm:text-lg leading-relaxed mb-6">
+            O dono do servidor conecta o próprio Mercado Pago e o dinheiro cai direto na conta dele. O cliente escolhe o produto, paga o Pix pelo QR Code ou pelo copia e cola, e o Synux confere o pagamento e entrega na hora, no ticket e na DM.
+          </p>
+          <ul class="space-y-2.5 text-sm text-gray-300">
+            <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i> Estoque por produto, um item entregue por venda</li>
+            <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i> Cada compra abre um ticket para a equipe atender</li>
+            <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i> O /setup cria #comprar e #vendas-concluídas, com a nota de 0 a 5 de cada cliente</li>
+            <li class="flex gap-2.5"><i data-lucide="check" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i> Taxa de 3% por venda, além da taxa do Mercado Pago</li>
+          </ul>
+        </div>
+      </section>
     </div>
 
     <!-- 3 DESTAQUES -->
@@ -657,10 +706,10 @@
       <div id="perguntas" class="faq scroll-mt-24 bg-surface-card card-border rounded-2xl p-7">
         <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-5">Perguntas</h2>
         <div class="divide-y divide-white/5">
-          <details><summary class="flex items-center justify-between gap-4 py-4 font-semibold text-white">Quanto custa?<i data-lucide="plus" class="w-4 h-4 text-brand-light shrink-0"></i></summary><p class="pb-4 text-sm text-gray-400 leading-relaxed">Nada. Todos os comandos são grátis.</p></details>
+          <details><summary class="flex items-center justify-between gap-4 py-4 font-semibold text-white">Quanto custa?<i data-lucide="plus" class="w-4 h-4 text-brand-light shrink-0"></i></summary><p class="pb-4 text-sm text-gray-400 leading-relaxed">Nada. Todos os comandos são grátis. Só a loja tem uma taxa de 3% em cada venda, além da taxa do Mercado Pago.</p></details>
           <details><summary class="flex items-center justify-between gap-4 py-4 font-semibold text-white">Por que ele pede administrador?<i data-lucide="plus" class="w-4 h-4 text-brand-light shrink-0"></i></summary><p class="pb-4 text-sm text-gray-400 leading-relaxed">Para criar canais e cargos no /setup. Depois, arraste o cargo dele para cima de Membro e Equipe.</p></details>
           <details><summary class="flex items-center justify-between gap-4 py-4 font-semibold text-white">Ele toca música?<i data-lucide="plus" class="w-4 h-4 text-brand-light shrink-0"></i></summary><p class="pb-4 text-sm text-gray-400 leading-relaxed">Não. E por enquanto só fala português.</p></details>
-          <details><summary class="flex items-center justify-between gap-4 py-4 font-semibold text-white">Que dados ele guarda?<i data-lucide="plus" class="w-4 h-4 text-brand-light shrink-0"></i></summary><p class="pb-4 text-sm text-gray-400 leading-relaxed">Formulários, XP, pontos e advertências de cada servidor. Detalhes na <a class="text-brand-light hover:text-white underline" href="https://github.com/LukasDevBR/synux/blob/main/docs/PRIVACIDADE.md">política de privacidade</a>.</p></details>
+          <details><summary class="flex items-center justify-between gap-4 py-4 font-semibold text-white">Que dados ele guarda?<i data-lucide="plus" class="w-4 h-4 text-brand-light shrink-0"></i></summary><p class="pb-4 text-sm text-gray-400 leading-relaxed">Formulários, XP, pontos, advertências e os pedidos da loja de cada servidor. Detalhes na <a class="text-brand-light hover:text-white underline" href="https://github.com/LukasDevBR/synux/blob/main/docs/PRIVACIDADE.md">política de privacidade</a>.</p></details>
           <details><summary class="flex items-center justify-between gap-4 py-4 font-semibold text-white">Tenho uma dúvida. Onde pergunto?<i data-lucide="plus" class="w-4 h-4 text-brand-light shrink-0"></i></summary><p class="pb-4 text-sm text-gray-400 leading-relaxed">No <a class="text-brand-light hover:text-white underline" href="https://discord.gg/2s4Hn273Kn">servidor do Synux</a>. Lá também dá para sugerir comandos e avisar de erros.</p></details>
           <details><summary class="flex items-center justify-between gap-4 py-4 font-semibold text-white">Quem fez o Synux?<i data-lucide="plus" class="w-4 h-4 text-brand-light shrink-0"></i></summary><p class="pb-4 text-sm text-gray-400 leading-relaxed">O Tio.Rafas, para o servidor dos amigos. O código é aberto no <a class="text-brand-light hover:text-white underline" href="https://github.com/LukasDevBR/synux">GitHub</a>.</p></details>
         </div>
