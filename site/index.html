@@ -68,6 +68,12 @@
     .visits[hidden] { display: none; }
 
     @media (prefers-reduced-motion: reduce) { .snow { display: none !important; } *, .animate-marquee { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+    .vid{position:relative;width:min(100%,340px);aspect-ratio:9/16;border-radius:28px;overflow:hidden;background:#14141f;border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px -20px rgba(34,211,238,.25),0 20px 60px -30px rgba(168,85,247,.5)}
+    .vid video{width:100%;height:100%;object-fit:cover;display:block}
+    .vid-som{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;padding:10px 16px;min-height:44px;border-radius:999px;background:rgba(11,14,20,.82);border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:14px;cursor:pointer;backdrop-filter:blur(6px);transition:background .15s,transform .1s}
+    .vid-som:hover{background:#5865F2}
+    .vid-som:active{transform:translateX(-50%) scale(.96)}
+    .vid-som:focus-visible{outline:2px solid #22d3ee;outline-offset:3px}
   </style>
 </head>
 <body class="antialiased selection:bg-brand selection:text-white">
@@ -117,6 +123,7 @@
 
         <nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-gray-300" aria-label="Seções">
           <a href="#recursos" class="hover:text-white transition">Recursos</a>
+          <a href="#video" class="hover:text-white transition">Vídeo</a>
           <a href="#comandos" class="hover:text-white transition">Comandos</a>
           <a href="#novidades" class="hover:text-white transition">Novidades</a>
           <a href="#perguntas" class="hover:text-white transition">Perguntas</a>
@@ -139,6 +146,7 @@
 
     <div id="mobile-menu" class="hidden lg:hidden border-t border-white/10 bg-surface-card px-4 pt-3 pb-5 space-y-2">
       <a href="#recursos" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-200 hover:bg-white/5">Recursos</a>
+      <a href="#video" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-200 hover:bg-white/5">Vídeo</a>
       <a href="#comandos" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-200 hover:bg-white/5">Comandos</a>
       <a href="#novidades" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-200 hover:bg-white/5">Novidades</a>
       <a href="#perguntas" class="block px-3 py-2 rounded-lg text-sm font-medium text-gray-200 hover:bg-white/5">Perguntas</a>
@@ -421,6 +429,25 @@
           </div>
 </div>
         </div>
+      </div>
+    </section>
+
+    <!-- VÍDEO -->
+    <section id="video" class="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+      <div class="order-2 lg:order-1 flex justify-center">
+        <div class="vid">
+          <video id="vid" src="video/synux.mp4" poster="video/synux.jpg" autoplay muted loop playsinline preload="auto" aria-label="Vídeo: o Synux monta um servidor e faz a primeira venda com Pix"></video>
+          <button id="vid-som" type="button" class="vid-som" aria-pressed="false"><i data-lucide="volume-x" class="w-4 h-4"></i><span>Ativar som</span></button>
+        </div>
+      </div>
+      <div class="order-1 lg:order-2">
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-brand-light bg-brand/10 px-3 py-1 rounded-full mb-4">
+          <i data-lucide="play" class="w-3.5 h-3.5"></i> Em 46 segundos
+        </span>
+        <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-5">Do servidor vazio à primeira venda</h2>
+        <p class="text-gray-400 text-base sm:text-lg leading-relaxed">
+          Veja o Synux montar os canais, aprovar um membro, atender um ticket, dar XP e vender um produto com Pix. O vídeo roda sem som; clique em Ativar som para ouvir a narração.
+        </p>
       </div>
     </section>
 
@@ -832,6 +859,24 @@
         if (d) { e.preventDefault(); escolher(heroTabs[(i + d + heroTabs.length) % heroTabs.length], true); }
       });
     });
+  </script>
+  <script>
+    (() => {
+      const v = document.getElementById('vid'), b = document.getElementById('vid-som');
+      if (!v || !b) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); }
+      let ouviu = false;
+      b.addEventListener('click', () => {
+        v.muted = !v.muted;
+        if (!v.muted && !ouviu) { v.currentTime = 0; ouviu = true; }   // a narração começa do início na primeira vez
+        v.play().catch(() => {});
+        b.setAttribute('aria-pressed', String(!v.muted));
+        b.querySelector('span').textContent = v.muted ? 'Ativar som' : 'Desativar som';
+        b.querySelector('svg, i')?.replaceWith(Object.assign(document.createElement('i'), { className: 'w-4 h-4' }));
+        b.querySelector('i').setAttribute('data-lucide', v.muted ? 'volume-x' : 'volume-2');
+        window.lucide && lucide.createIcons();
+      });
+    })();
   </script>
 <script data-goatcounter="https://randolinha.goatcounter.com/count" async src="https://gc.zgo.at/count.v4.js" integrity="sha384-nRw6qfbWyJha9LhsOtSb2YJDyZdKvvCFh0fJYlkquSFjUxp9FVNugbfy8q1jdxI+" crossorigin="anonymous"></script>
 <script>
