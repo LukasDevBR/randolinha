@@ -15,6 +15,7 @@ const {
   StringSelectMenuBuilder,
   TextInputBuilder,
   TextInputStyle,
+  escapeMarkdown,
 } = require('discord.js');
 const db = require('./db');
 const { getConfig, SITE_URL } = require('./config');
@@ -23,6 +24,15 @@ const tickets = require('./tickets');
 const MP = 'https://api.mercadopago.com';
 const PIX_MINUTOS = 31; // o Mercado Pago exige no mínimo 30 minutos de validade
 const FECHAR_TICKET_MS = 5 * 60 * 1000; // ticket de compra vencida/cancelada fecha depois de 5 minutos
+const SEGURAR_MS = 2 * 60 * 60 * 1000; // sem confirmar o cancelamento no Mercado Pago, o item fica preso até 2 h depois do vencimento
+const LIMITE_SEM_PAGAR = 3; // Pix vencidos/cancelados por pessoa em 1 hora antes de bloquear novas compras
+const encerrando = new Set(); // pedidos sendo encerrados agora (botão Cancelar e vigia ao mesmo tempo)
+
+/** O pagamento é mesmo deste pedido, aprovado e no valor certo? */
+const aprovado = (pg, pedido) => pg?.status === 'approved' && pg.external_reference === `synux-${pedido.id}` && Math.round(Number(pg.transaction_amount) * 100) === pedido.valor;
+
+/** Comentário público: sem links e sem formatação (ninguém usa a avaliação para golpe ou propaganda). */
+const limparComentario = (t) => escapeMarkdown(String(t).replace(/\s+/g, ' ').trim().replace(/(https?:\/\/|www\.|discord(app)?\.(gg|com\/invite))\S*/gi, '[link removido]')).slice(0, 300);
 const ephemeral = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
 const env = () => ({
@@ -327,8 +337,15 @@ async function interacao(interaction, isStaff) {
     if (!code || !conferirState(state, guild.id, interaction.user.id)) return interaction.reply(ephemeral('Esse código não é deste servidor, é de outra pessoa ou já venceu. Use `/loja conectar` de novo.'));
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     try {
+      const trocou = !!l.vendedor;
       l.vendedor = { ...(await trocarToken({ grant_type: 'authorization_code', code, redirect_uri: env().redirect, test_token: 'false' })), conectadoPor: interaction.user.id, conectadoEm: new Date().toISOString() };
       db.save();
+      console.log(`[loja] Mercado Pago ${trocou ? 'trocado' : 'conectado'} em ${guild.id} por ${interaction.user.id}`);
+      // Quem tem "Gerenciar servidor" pode trocar a conta que recebe: o dono do servidor sempre fica sabendo.
+      const dono = await Promise.resolve().then(() => guild.fetchOwner()).catch(() => null); // aviso falhar não desfaz a conexão
+      if (dono && dono.id !== interaction.user.id) {
+        await dono.send(`Aviso de segurança: **${interaction.user.username}** (${interaction.user.id}) ${trocou ? 'trocou' : 'conectou'} a conta do Mercado Pago que recebe as vendas da loja do **${guild.name}**. Se isso não foi combinado, use \`/loja desconectar\` e conecte a conta certa.`).catch(() => {});
+      }
       return interaction.editReply('Mercado Pago conectado! Agora rode `/setup` para criar a categoria **Loja online** (#comprar e #vendas-concluídas) e cadastre os produtos com `/loja produto-criar`.');
     } catch (e) {
       console.error('[loja] Erro ao conectar:', e.message);
@@ -359,8 +376,8 @@ async function interacao(interaction, isStaff) {
     const meus = pedidos().filter((p) => p.guildId === guild.id && p.compradorId === interaction.user.id && p.status !== 'falhou').slice(-5).reverse();
     if (!meus.length) return interaction.reply(ephemeral('Você ainda não comprou nada aqui.'));
     const nomeStatus = { pendente: 'esperando pagamento', pago: 'pago e entregue', expirado: 'Pix venceu', cancelado: 'cancelado' };
-    const linhas = meus.map((p) => `**Pedido #${p.id}** • ${p.produtoNome} • ${reais(p.valor)} • ${nomeStatus[p.status] || p.status} • <t:${Math.floor(new Date(p.criadoEm).getTime() / 1000)}:R>${p.status === 'pendente' || p.status === 'pago' ? ` • <#${p.channelId}>` : ''}`);
-    return interaction.reply(ephemeral(`Seus últimos pedidos:\n${linhas.join('\n')}`));
+    const linhas = meus.map((p) => `**Pedido #${p.id}** • ${p.produtoNome} • ${reais(p.valor)} • ${nomeStatus[p.status] || p.status} • <t:${Math.floor(new Date(p.criadoEm).getTime() / 1000)}:R>${p.status === 'pendente' || p.status === 'pago' ? ` • <#${p.channelId}>` : ''}${p.status === 'pago' && p.item ? `\n> Produto: ||${escapeMarkdown(p.item).slice(0, 300)}||` : ''}`);
+    return interaction.reply(ephemeral(`Seus últimos pedidos:\n${linhas.join('\n')}`.slice(0, 2000)));
   }
 
   if (acao === 'comprar') {
@@ -389,7 +406,7 @@ async function interacao(interaction, isStaff) {
     }
     const nota = Number(interaction.customId.split(':')[3]);
     if (!(nota >= 0 && nota <= 5)) return interaction.reply(ephemeral('Nota inválida.'));
-    pedido.avaliacao = { nota, comentario: interaction.fields.getTextInputValue('comentario').replace(/\s+/g, ' ').trim().slice(0, 300), em: new Date().toISOString() };
+    pedido.avaliacao = { nota, comentario: limparComentario(interaction.fields.getTextInputValue('comentario')), em: new Date().toISOString() };
     db.save();
     if (pedido.vendaMsg) {
       const canal = await guild.channels.fetch(pedido.vendaMsg.channelId).catch(() => null);
@@ -412,7 +429,7 @@ async function interacao(interaction, isStaff) {
     if (pedido.status !== 'pendente') return interaction.reply(ephemeral('Essa compra já terminou.'));
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     await encerrar(interaction.client, pedido, 'cancelado');
-    return interaction.editReply(pedido.status === 'pago' ? 'O pagamento já tinha caído, então a compra foi entregue.' : 'Compra cancelada.');
+    return interaction.editReply(pedido.status === 'pago' ? 'O pagamento já tinha caído, então a compra foi entregue.' : pedido.status === 'pendente' ? 'Não consegui cancelar no Mercado Pago agora. Tente de novo em instantes.' : 'Compra cancelada.');
   }
 }
 
@@ -427,6 +444,10 @@ async function criarPedido(interaction, produtoId) {
   const produto = l.produtos.find((p) => p.id === produtoId);
   if (!produto?.itens.length) return interaction.editReply('Esse produto esgotou.');
   if (pedidos().some((p) => p.guildId === guild.id && p.compradorId === interaction.user.id && p.status === 'pendente')) return interaction.editReply('Você já tem uma compra esperando pagamento.');
+  // Segurar estoque gerando Pix sem pagar: depois de alguns, espera 1 hora.
+  const umaHora = Date.now() - 60 * 60 * 1000;
+  const semPagar = pedidos().filter((p) => p.guildId === guild.id && p.compradorId === interaction.user.id && ['expirado', 'cancelado'].includes(p.status) && new Date(p.criadoEm).getTime() > umaHora).length;
+  if (semPagar >= LIMITE_SEM_PAGAR) return interaction.editReply('Você gerou vários Pix sem pagar. Espere uma hora para comprar de novo.');
   const pedido = {
     id: db.nextId('order'), guildId: guild.id, compradorId: interaction.user.id, produtoId, produtoNome: produto.nome,
     valor: produto.preco, taxa: taxaDe(produto.preco), item: produto.itens.shift(), status: 'pendente',
@@ -522,34 +543,51 @@ async function criarPedido(interaction, produtoId) {
   return interaction.editReply(`Pix gerado! Pague no seu ticket: ${canal}.`);
 }
 
-/** Termina a compra: confere o pagamento antes de cancelar, para nunca devolver ao estoque algo que foi pago. */
+/**
+ * Termina a compra (Pix vencido ou botão Cancelar). Só devolve o item ao estoque quando o Mercado Pago confirma que
+ * o Pix não pode mais ser pago: se o cancelamento não foi confirmado, tenta de novo no próximo ciclo (até 2 h).
+ */
 async function encerrar(client, pedido, motivo) {
-  const guild = client.guilds.cache.get(pedido.guildId);
-  const token = await tokenDo(pedido.guildId).catch(() => null);
-  if (token && pedido.mpId) {
-    const pg = await mp('GET', `/v1/payments/${pedido.mpId}`, token).catch(() => null);
-    if (pg?.status === 'approved') return entregar(client, pedido);
-    await mp('PUT', `/v1/payments/${pedido.mpId}`, token, { status: 'cancelled' }).catch(() => {});
-    // Pode ter sido pago entre a consulta e o cancelamento: confere de novo.
-    const depois = await mp('GET', `/v1/payments/${pedido.mpId}`, token).catch(() => null);
-    if (depois?.status === 'approved') return entregar(client, pedido);
+  if (pedido.status !== 'pendente' || encerrando.has(pedido.id)) return;
+  encerrando.add(pedido.id);
+  try {
+    const guild = client.guilds.cache.get(pedido.guildId);
+    const desistir = Date.now() > pedido.expiraEm + SEGURAR_MS;
+    if (pedido.mpId) {
+      const token = await tokenDo(pedido.guildId).catch(() => null);
+      if (!token && !desistir) return;
+      if (token) {
+        const pg = await mp('GET', `/v1/payments/${pedido.mpId}`, token).catch(() => null);
+        if (aprovado(pg, pedido)) return entregar(client, pedido);
+        await mp('PUT', `/v1/payments/${pedido.mpId}`, token, { status: 'cancelled' }).catch(() => {});
+        // Pode ter sido pago entre a consulta e o cancelamento: confere de novo.
+        const depois = await mp('GET', `/v1/payments/${pedido.mpId}`, token).catch(() => null);
+        if (aprovado(depois, pedido)) return entregar(client, pedido);
+        const morto = ['cancelled', 'rejected', 'expired'].includes(depois?.status);
+        if (!morto && !desistir) return;
+        if (!morto) console.error(`[loja] Pedido #${pedido.id}: o Mercado Pago não confirmou o cancelamento em 2 h; item devolvido ao estoque.`, depois?.status);
+      }
+    }
+    if (pedido.status !== 'pendente') return;
+    const produto = loja(pedido.guildId).produtos.find((p) => p.id === pedido.produtoId);
+    if (produto && pedido.item) produto.itens.unshift(pedido.item);
+    delete pedido.item;
+    pedido.status = motivo;
+    pedido.fecharTicketEm = Date.now() + FECHAR_TICKET_MS;
+    db.save();
+    if (!guild) return;
+    await atualizarPaineis(guild);
+    const canal = pedido.channelId && (await guild.channels.fetch(pedido.channelId).catch(() => null));
+    const msg = canal && pedido.messageId && (await canal.messages.fetch(pedido.messageId).catch(() => null));
+    await msg?.edit({ components: [compraBotoes(pedido, false), ...msg.components.slice(1)] }).catch(() => {});
+    await canal?.send(motivo === 'expirado' ? 'O Pix venceu sem pagamento. Este ticket fecha em 5 minutos.' : 'Compra cancelada. Este ticket fecha em 5 minutos.').catch(() => {});
+  } finally {
+    encerrando.delete(pedido.id);
   }
-  const produto = loja(pedido.guildId).produtos.find((p) => p.id === pedido.produtoId);
-  if (produto && pedido.item) produto.itens.unshift(pedido.item);
-  delete pedido.item;
-  pedido.status = motivo;
-  pedido.fecharTicketEm = Date.now() + FECHAR_TICKET_MS;
-  db.save();
-  if (!guild) return;
-  await atualizarPaineis(guild);
-  const canal = pedido.channelId && (await guild.channels.fetch(pedido.channelId).catch(() => null));
-  const msg = canal && pedido.messageId && (await canal.messages.fetch(pedido.messageId).catch(() => null));
-  await msg?.edit({ components: [compraBotoes(pedido, false), ...msg.components.slice(1)] }).catch(() => {});
-  await canal?.send(motivo === 'expirado' ? 'O Pix venceu sem pagamento. Este ticket fecha em 5 minutos.' : 'Compra cancelada. Este ticket fecha em 5 minutos.').catch(() => {});
 }
 
 async function entregar(client, pedido) {
-  if (pedido.status === 'pago') return;
+  if (pedido.status !== 'pendente') return; // só entrega uma vez, e nunca um pedido que já devolveu o item
   pedido.status = 'pago';
   pedido.pagoEm = new Date().toISOString();
   const item = pedido.item;
@@ -599,7 +637,8 @@ async function vigiar(client) {
         if (Date.now() > pedido.expiraEm) { await encerrar(client, pedido, 'expirado'); continue; }
         const token = await tokenDo(pedido.guildId).catch(() => null);
         const pg = token && pedido.mpId && (await mp('GET', `/v1/payments/${pedido.mpId}`, token).catch(() => null));
-        if (pg?.status === 'approved') await entregar(client, pedido);
+        if (aprovado(pg, pedido)) await entregar(client, pedido);
+        else if (pg?.status === 'approved') console.error(`[loja] Pedido #${pedido.id}: pagamento aprovado com valor ou referência diferente. Não entreguei.`, pg.transaction_amount, pg.external_reference);
       } else if (pedido.fecharTicketEm && Date.now() > pedido.fecharTicketEm) {
         delete pedido.fecharTicketEm;
         db.save();
@@ -618,4 +657,4 @@ function iniciar(client) {
   console.log(`[loja] Ativa (taxa ${env().taxa}%).`);
 }
 
-module.exports = { ativa, conectada, comando, autocomplete, interacao, iniciar, publicarPainel, definirCanalVendas, _teste: { lerPreco, taxaDe, cifrar, decifrar, criarState, conferirState, dataMP, reais, vigiar, criarPedido, encerrar, loja, pedidos } };
+module.exports = { ativa, conectada, comando, autocomplete, interacao, iniciar, publicarPainel, definirCanalVendas, _teste: { limparComentario, lerPreco, taxaDe, cifrar, decifrar, criarState, conferirState, dataMP, reais, vigiar, criarPedido, encerrar, loja, pedidos } };
