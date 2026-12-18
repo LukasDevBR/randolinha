@@ -112,6 +112,22 @@ async function trocarToken(corpo) {
   };
 }
 
+// Conta do Mercado Pago dona da aplicação (a plataforma). Vendas dela mesma não levam taxa:
+// o Mercado Pago recusa application_fee quando quem recebe é o próprio dono da aplicação.
+let donoMP;
+async function idDonoMP() {
+  if (donoMP) return donoMP;
+  try {
+    const { clientId, secret } = env();
+    const r = await fetch(`${MP}/oauth/token`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ client_id: clientId, client_secret: secret, grant_type: 'client_credentials' }) });
+    const j = await r.json().catch(() => ({}));
+    donoMP = j.user_id || (j.access_token && (await mp('GET', '/users/me', j.access_token).catch(() => null))?.id) || null;
+  } catch (e) {
+    console.error('[loja] Não consegui ver a conta dona da aplicação:', e.message);
+  }
+  return donoMP;
+}
+
 /** Token do vendedor, renovado quando falta menos de 30 dias para vencer. */
 async function tokenDo(guildId) {
   const l = loja(guildId);
@@ -431,6 +447,8 @@ async function criarPedido(interaction, produtoId) {
   let pagamento;
   try {
     const token = await tokenDo(guild.id);
+    const dono = await idDonoMP();
+    if (dono && String(l.vendedor.mpUserId) === String(dono)) { pedido.taxa = 0; db.save(); }
     const corpo = {
       transaction_amount: pedido.valor / 100,
       description: `${produto.nome} (${guild.name})`.slice(0, 200),
