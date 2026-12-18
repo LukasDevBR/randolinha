@@ -146,7 +146,7 @@ function catalogStatus(guild) {
   const cfg = getConfig(guild.id);
   const all = guild.channels.cache;
   const byName = (c) => all.some((ch) => ch.type === ChannelType.GuildText && norm(ch.name) === norm(c.name) && norm(all.get(ch.parentId)?.name || '') === norm(c.category));
-  return CATALOG.filter((c) => c.category !== 'Loja online' || loja.ativa()) // sem a loja ligada, nem aparece na lista
+  return CATALOG.filter((c) => c.category !== 'Loja online' || loja.conectada(guild.id)) // só quem conectou o Mercado Pago
     .map((c) => ({ ...c, exists: c.key in cfg ? all.has(cfg[c.key]) : byName(c) }));
 }
 
@@ -340,8 +340,8 @@ async function runSetup(guild, { clean = false, only: chosen = null } = {}) {
   const botVoice = await pick('botVoiceChannelId', 'Trabalhando', V, [hidden, lookOnly(memberRole), lookOnly(staffRole), ow(me.id, [...new Set([...botOw.allow, ...VOICE])])], voiceCat,
     { configuredId: old.botVoiceChannelId, userLimit: 1 });
 
-  // 7b. Loja online: membros só veem e clicam (nem escrevem nem reagem); só existe se a loja estiver ligada no bot.
-  const lojaOn = loja.ativa();
+  // 7b. Loja online: membros só veem e clicam (nem escrevem nem reagem); só nos servidores que conectaram o Mercado Pago.
+  const lojaOn = loja.conectada(guild.id);
   const shopRead = [hidden, ow(memberRole, READ, [...NO_TALK, P.AddReactions]), ow(staffRole, READ, [...NO_TALK, P.AddReactions])];
   const keepOld = (key) => (channels.has(old[key]) ? old[key] : '');
   const lojaCat = lojaOn ? await category(['lojaChannelId', 'vendasChannelId'], 'Loja online', CAT, shopRead, null, { configuredId: parentOf(old.lojaChannelId) }) : '';

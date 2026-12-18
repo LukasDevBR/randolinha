@@ -32,6 +32,8 @@ const env = () => ({
   taxa: Number(process.env.LOJA_TAXA ?? 3),
 });
 const ativa = () => !!(env().clientId && env().secret);
+/** A loja está ligada no bot e este servidor já conectou um Mercado Pago? */
+const conectada = (guildId) => ativa() && !!db.guild(guildId).loja?.vendedor;
 
 // ===== Dinheiro (sempre em centavos) =====
 const reais = (centavos) => (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -311,7 +313,7 @@ async function interacao(interaction, isStaff) {
     try {
       l.vendedor = { ...(await trocarToken({ grant_type: 'authorization_code', code, redirect_uri: env().redirect, test_token: 'false' })), conectadoPor: interaction.user.id, conectadoEm: new Date().toISOString() };
       db.save();
-      return interaction.editReply('Mercado Pago conectado! Agora crie os produtos com `/loja produto-criar` e publique a loja com `/loja painel`.');
+      return interaction.editReply('Mercado Pago conectado! Agora rode `/setup` para criar a categoria **Loja online** (#comprar e #vendas-concluídas) e cadastre os produtos com `/loja produto-criar`.');
     } catch (e) {
       console.error('[loja] Erro ao conectar:', e.message);
       return interaction.editReply('O Mercado Pago recusou o código (ele vale 10 minutos e só funciona uma vez). Use `/loja conectar` de novo.');
@@ -598,4 +600,4 @@ function iniciar(client) {
   console.log(`[loja] Ativa (taxa ${env().taxa}%).`);
 }
 
-module.exports = { ativa, comando, autocomplete, interacao, iniciar, publicarPainel, definirCanalVendas, _teste: { lerPreco, taxaDe, cifrar, decifrar, criarState, conferirState, dataMP, reais, vigiar, criarPedido, encerrar, loja, pedidos } };
+module.exports = { ativa, conectada, comando, autocomplete, interacao, iniciar, publicarPainel, definirCanalVendas, _teste: { lerPreco, taxaDe, cifrar, decifrar, criarState, conferirState, dataMP, reais, vigiar, criarPedido, encerrar, loja, pedidos } };
