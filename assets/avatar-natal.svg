@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="75%">
+      <stop offset="0" stop-color="#4c1d95"/>
+      <stop offset="0.6" stop-color="#1e1038"/>
+      <stop offset="1" stop-color="#05030c"/>
+    </radialGradient>
+    <linearGradient id="head" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f3f52"/>
+      <stop offset="1" stop-color="#16161f"/>
+    </linearGradient>
+    <linearGradient id="visor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0b14"/>
+      <stop offset="1" stop-color="#140a24"/>
+    </linearGradient>
+    <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#a855f7"/>
+    </linearGradient>
+    <linearGradient id="pod" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#3b0764"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fef08a"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="bigglow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  <linearGradient id="gv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5a63"/><stop offset=".6" stop-color="#e11d2e"/><stop offset="1" stop-color="#b3121f"/></linearGradient>
+  <linearGradient id="gt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d81a2b"/><stop offset="1" stop-color="#8f0c17"/></linearGradient>
+  <radialGradient id="gp" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".75" stop-color="#eef2f7"/><stop offset="1" stop-color="#cfd8e4"/></radialGradient>
+  </defs>
+
+  <!-- fundo -->
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="256" cy="280" r="190" fill="#7c3aed" opacity="0.35" filter="url(#bigglow)"/>
+
+  <!-- faíscas de energia -->
+  <g stroke="#22d3ee" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.9" filter="url(#glow)">
+    <path d="M70 170 l24 10 -14 12 26 12"/>
+    <path d="M442 150 l-24 12 14 10 -26 14"/>
+    <path d="M60 360 l22 -6 -8 16 24 -4"/>
+    <path d="M452 372 l-22 -6 8 16 -24 -4"/>
+  </g>
+
+  <!-- fones -->
+  <rect x="72" y="226" width="62" height="124" rx="18" fill="url(#pod)"/>
+  <rect x="378" y="226" width="62" height="124" rx="18" fill="url(#pod)"/>
+  <rect x="90" y="252" width="8" height="72" rx="4" fill="#22d3ee" filter="url(#glow)"/>
+  <rect x="414" y="252" width="8" height="72" rx="4" fill="#22d3ee" filter="url(#glow)"/>
+
+  <!-- cabeça (mais quadrada e robusta) -->
+  <rect x="110" y="156" width="292" height="252" rx="58" fill="#05030c" opacity="0.6" transform="translate(0,12)"/>
+  <rect x="110" y="156" width="292" height="252" rx="58" fill="url(#head)"/>
+  <rect x="110" y="156" width="292" height="252" rx="58" fill="none" stroke="url(#neon)" stroke-width="6" filter="url(#glow)"/>
+  <!-- placas / parafusos -->
+  <circle cx="140" cy="186" r="6" fill="#55556a"/>
+  <circle cx="372" cy="186" r="6" fill="#55556a"/>
+  <circle cx="140" cy="378" r="6" fill="#55556a"/>
+  <circle cx="372" cy="378" r="6" fill="#55556a"/>
+
+  
+  <!-- gorro de Natal -->
+  <g transform="translate(112,-14) rotate(-6 150 120) scale(2.45)">
+  <path d="M14 68 C18 40 36 17 63 11 C83 7 99 13 105 25 L96 68 Z" fill="url(#gv)"/>
+  <path d="M90 15 C106 14 118 27 119 47 C119 52 118 56 116 59 L107 58 C108 44 103 33 93 29 Z" fill="url(#gt)"/>
+  <path d="M30 50 C36 34 48 22 64 17" stroke="#fff" stroke-opacity=".3" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <g fill="url(#gp)"><rect x="9" y="62" width="88" height="20" rx="10"/><circle cx="12.0" cy="64.1" r="6.2"/><circle cx="18.5" cy="62.9" r="6.2"/><circle cx="25.0" cy="65.1" r="6.2"/><circle cx="31.5" cy="63.9" r="6.2"/><circle cx="38.0" cy="63.1" r="6.2"/><circle cx="44.5" cy="65.2" r="6.2"/><circle cx="51.0" cy="63.6" r="6.2"/><circle cx="57.5" cy="63.3" r="6.2"/><circle cx="64.0" cy="65.2" r="6.2"/><circle cx="70.5" cy="63.4" r="6.2"/><circle cx="77.0" cy="63.5" r="6.2"/><circle cx="83.5" cy="65.2" r="6.2"/><circle cx="90.0" cy="63.2" r="6.2"/><circle cx="15" cy="79.2" r="5.6"/><circle cx="22" cy="79.0" r="5.6"/><circle cx="29" cy="79.3" r="5.6"/><circle cx="36" cy="79.9" r="5.6"/><circle cx="43" cy="80.6" r="5.6"/><circle cx="50" cy="81.0" r="5.6"/><circle cx="57" cy="80.9" r="5.6"/><circle cx="64" cy="80.4" r="5.6"/><circle cx="71" cy="79.7" r="5.6"/><circle cx="78" cy="79.1" r="5.6"/><circle cx="85" cy="79.0" r="5.6"/></g>
+  <path d="M14 79 Q53 86 92 79" stroke="#b9c4d4" stroke-opacity=".7" stroke-width="2" fill="none"/>
+  <g fill="url(#gp)"><circle cx="112" cy="62" r="10"/><circle cx="105" cy="57" r="5.5"/><circle cx="119" cy="56" r="5.5"/><circle cx="119" cy="68" r="5.5"/><circle cx="106" cy="68" r="5.5"/></g>
+ </g>
+
+  <!-- antena com raio -->
+  
+  <path d="M268 30 L 226 98 L 254 98 L 240 150 L 290 72 L 260 72 L 276 30 Z" fill="url(#bolt)" filter="url(#glow)"/>
+
+  
+  <!-- visor -->
+  <path d="M146 222 Q 256 196 366 222 L 366 330 Q 256 352 146 330 Z" fill="url(#visor)" stroke="#2e2e40" stroke-width="4"/>
+  <path d="M162 230 Q 220 214 280 220" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.12" fill="none"/>
+
+  <!-- olhos afiados (determinados) -->
+  <g fill="#22d3ee" filter="url(#glow)">
+    <path d="M176 262 L 238 280 L 232 298 L 182 290 Z"/>
+    <path d="M336 262 L 274 280 L 280 298 L 330 290 Z"/>
+  </g>
+  <g fill="#ecfeff">
+    <path d="M190 272 L 222 281 L 220 288 L 194 284 Z"/>
+    <path d="M322 272 L 290 281 L 292 288 L 318 284 Z"/>
+  </g>
+
+  <!-- sorriso de canto (confiante) -->
+  <path d="M226 320 Q 262 332 290 312" fill="none" stroke="#a855f7" stroke-width="7" stroke-linecap="round" filter="url(#glow)"/>
+
+  <!-- emblema R no queixo -->
+  <rect x="232" y="354" width="48" height="38" rx="10" fill="#0b0b14" stroke="url(#neon)" stroke-width="3"/>
+  <text x="256" y="383" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="28" text-anchor="middle" fill="#22d3ee">S</text>
+</svg>
