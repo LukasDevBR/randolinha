@@ -30,6 +30,7 @@ const voicekeeper = require('./voicekeeper');
 const heartbeat = require('./heartbeat');
 const levels = require('./levels');
 const tempvoice = require('./tempvoice');
+const loja = require('./loja');
 const { runSetup, REQUIRED_PERMISSIONS, catalogStatus } = require('./setup');
 
 const client = new Client({
@@ -157,6 +158,22 @@ const commands = [
     .addUserOption(userOpt('membro', 'Membro'))
     .addIntegerOption((o) => o.setName('quantidade').setDescription('Ex.: 10 para dar, -10 para tirar').setRequired(true).setMinValue(-1000).setMaxValue(1000))
     .addStringOption((o) => o.setName('motivo').setDescription('Motivo do ajuste').setRequired(true).setMaxLength(200)),
+  new SlashCommandBuilder()
+    .setName('loja').setDescription('Loja com Pix: produtos, estoque e vendas')
+    .addSubcommand((s) => s.setName('conectar').setDescription('Conecta a conta do Mercado Pago que recebe as vendas (administradores)'))
+    .addSubcommand((s) => s.setName('desconectar').setDescription('Desconecta a conta do Mercado Pago (administradores)'))
+    .addSubcommand((s) => s.setName('produto-criar').setDescription('Cria um produto (equipe)')
+      .addStringOption((o) => o.setName('nome').setDescription('Nome do produto').setRequired(true).setMaxLength(80))
+      .addStringOption((o) => o.setName('preco').setDescription('Preço em reais, ex.: 15 ou 15,90').setRequired(true).setMaxLength(12))
+      .addStringOption((o) => o.setName('descricao').setDescription('Uma linha sobre o produto').setMaxLength(200)))
+    .addSubcommand((s) => s.setName('estoque').setDescription('Adiciona itens ao estoque de um produto (equipe)')
+      .addIntegerOption((o) => o.setName('produto').setDescription('Produto').setRequired(true).setAutocomplete(true)))
+    .addSubcommand((s) => s.setName('produto-remover').setDescription('Remove um produto e o estoque dele (equipe)')
+      .addIntegerOption((o) => o.setName('produto').setDescription('Produto').setRequired(true).setAutocomplete(true)))
+    .addSubcommand((s) => s.setName('produtos').setDescription('Lista os produtos, o estoque e as vendas (equipe)'))
+    .addSubcommand((s) => s.setName('painel').setDescription('Publica a loja neste canal (equipe)'))
+    .addSubcommand((s) => s.setName('canal-vendas').setDescription('Canal onde cada venda é registrada (equipe)')
+      .addChannelOption((c) => c.setName('canal').setDescription('Canal da equipe').setRequired(true).addChannelTypes(ChannelType.GuildText))),
 ].map((c) => c.setContexts?.(0) ?? c); // 0 = só em servidores (nada de DM)
 
 // Comandos do criador do bot: registrados só no servidor de origem e conferidos pelo dono do aplicativo.
@@ -214,6 +231,7 @@ client.once(Events.ClientReady, async (c) => {
   voicekeeper.start(c);
   levels.start(c);
   heartbeat.start(c);
+  loja.iniciar(c);
   await tempvoice.sweep(c).catch((e) => console.warn('[calls] limpeza:', e.message));
 });
 
@@ -331,6 +349,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
     return;
   }
   try {
+    if (interaction.isAutocomplete()) return await loja.autocomplete(interaction);
+    if (interaction.customId?.startsWith('loja:')) {
+      const wait = onCooldown(`${interaction.user.id}:loja`, 2000);
+      if (wait) return interaction.reply(ephemeral(`Calma! Espere ${wait}s.`));
+      return await loja.interacao(interaction, isStaff(interaction.member));
+    }
     if (interaction.isChatInputCommand()) {
       const wait = onCooldown(`${interaction.user.id}:cmd`, 2000);
       if (wait) return interaction.reply(ephemeral(`Calma! Espere ${wait}s.`));
@@ -357,6 +381,9 @@ async function onCommand(interaction) {
   const guild = interaction.guild;
 
   switch (name) {
+    case 'loja':
+      return loja.comando(interaction, isStaff(interaction.member));
+
     case 'ajuda':
       return interaction.reply({ embeds: [helpEmbed(guild)], flags: MessageFlags.Ephemeral });
 
@@ -523,6 +550,7 @@ function helpEmbed(guild) {
       { name: 'Montar o servidor', value: '`/setup` cria e **atualiza** tudo sozinho.\n`/setup modo: Escolher canais` cria só os canais que você marcar.\n`/setup modo: Apagar TODOS` apaga os canais e monta do zero (só o dono).' },
       { name: 'Ajustes', value: '`/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
       { name: 'Proteções', value: 'Quem escrever no canal anti-raid é **expulso na hora**. Reações automáticas em fotos, vídeos e memes (`/configurar reacoes`).' },
+      ...(loja.ativa() ? [{ name: 'Loja com Pix', value: '`/loja conectar` liga o seu Mercado Pago (o dinheiro cai direto na sua conta).\n`/loja produto-criar` • `/loja estoque` (um item por linha) • `/loja painel` publica a loja\n`/loja produtos` • `/loja canal-vendas` • `/loja produto-remover`\nO bot gera o Pix com QR Code, confere o pagamento e entrega sozinho.' }] : []),
     );
 }
 

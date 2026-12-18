@@ -93,7 +93,7 @@ function guild(guildId) {
 /** Apaga tudo de um servidor (quando o Synux é removido dele). */
 function purgeGuild(guildId) {
   delete data.guilds[guildId];
-  for (const key of ['forms', 'tickets', 'warnings', 'points']) data[key] = data[key].filter((r) => r.guildId !== guildId);
+  for (const key of ['forms', 'tickets', 'warnings', 'points', 'orders']) data[key] = (data[key] || []).filter((r) => r.guildId !== guildId);
   save();
 }
 
@@ -114,6 +114,11 @@ function prune() {
   data.tickets = data.tickets.filter((t) => t.status === 'aberto' || !older(t.closedAt, 180));
   data.forms = data.forms.filter((f) => f.status !== 'recusado' || !older(f.reviewedAt || f.createdAt, 90));
   data.points = data.points.filter((p) => !older(p.at, 26 * 7));
+  // compras: o item entregue some após 30 dias e o registro após 180 (pendentes nunca)
+  for (const o of data.orders || []) if (o.item && o.status !== 'pendente' && older(o.criadoEm, 30)) { delete o.item; changed++; }
+  const ordersBefore = (data.orders || []).length;
+  data.orders = (data.orders || []).filter((o) => o.status === 'pendente' || !older(o.criadoEm, 180));
+  changed += ordersBefore - data.orders.length;
   changed += before - (data.tickets.length + data.forms.length + data.points.length);
   if (changed) { save(); console.log(`[db] Limpeza: ${changed} registro(s) antigo(s) apagado(s).`); }
 }

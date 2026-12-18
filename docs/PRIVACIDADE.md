@@ -1,6 +1,6 @@
 # Política de Privacidade
 
-Última atualização: 17 de dezembro de 2026
+Última atualização: 18 de dezembro de 2026
 
 **Resumo**
 
@@ -23,6 +23,8 @@ O Synux é mantido por **@tio_rafas**, que é o responsável pelo tratamento dos
 | Níveis | Seu XP, nível e quantos minutos você passou em call com outras pessoas. | Membros do servidor |
 | Calls temporárias | Quais calls criadas pelo “Criar call” existem agora e quem é o dono de cada uma. Some quando a call é apagada. | Ninguém (uso interno) |
 | Configuração | IDs dos canais e cargos escolhidos e textos personalizados do servidor. | Administradores |
+| Loja (vendedor) | Produtos, preços e estoque; a autorização do Mercado Pago do servidor, guardada criptografada. | Equipe do servidor |
+| Loja (compra) | Seu ID do Discord, produto, valor, situação do pagamento e o item entregue. Seu **e-mail** vai direto para o Mercado Pago, que exige no Pix, e não fica guardado no Synux. | Equipe do servidor (o item entregue, só você) |
 
 **Mensagens.** O Synux lê o conteúdo das mensagens só para duas coisas:
 
@@ -52,6 +54,8 @@ A base legal é a execução do serviço que você pediu ao usar o bot e o legí
 | Registro do ticket | após 180 dias |
 | Formulário recusado | após 90 dias |
 | Pontos | após 26 semanas |
+| Item entregue numa compra | após 30 dias |
+| Registro da compra | após 180 dias |
 | XP e nível | enquanto o bot estiver no servidor |
 | Formulário aprovado e advertências | enquanto o bot estiver no servidor |
 
@@ -59,7 +63,7 @@ Quando o Synux é removido de um servidor, todos os dados daquele servidor são 
 
 ## 5. Onde os dados ficam e com quem são compartilhados
 
-Os dados ficam num computador próprio do criador do Synux, no Brasil, protegidos por senha e acessíveis só a ele. Não são vendidos, alugados nem usados para propaganda, e não são enviados a outras empresas.
+Os dados ficam num computador próprio do criador do Synux, no Brasil, protegidos por senha e acessíveis só a ele. Não são vendidos, alugados nem usados para propaganda, e não são enviados a outras empresas, com uma exceção: nas compras da loja, o valor, a descrição do produto e o e-mail do comprador vão para o Mercado Pago, que processa o Pix e segue a [política de privacidade dele](https://www.mercadopago.com.br/privacidade).
 
 O Synux funciona dentro do Discord, então tudo o que acontece no bot também passa pelo Discord, que segue a [política de privacidade dele](https://discord.com/privacy). Os dados podem ser entregues a autoridades quando a lei exigir.
 
