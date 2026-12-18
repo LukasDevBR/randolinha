@@ -171,7 +171,9 @@ const commands = [
     .addSubcommand((s) => s.setName('produto-remover').setDescription('Remove um produto e o estoque dele (equipe)')
       .addIntegerOption((o) => o.setName('produto').setDescription('Produto').setRequired(true).setAutocomplete(true)))
     .addSubcommand((s) => s.setName('produtos').setDescription('Lista os produtos, o estoque e as vendas (equipe)'))
-    .addSubcommand((s) => s.setName('painel').setDescription('Publica a loja neste canal (equipe)'))
+    .addSubcommand((s) => s.setName('painel').setDescription('Publica a loja neste canal (equipe)')
+      .addStringOption((o) => o.setName('titulo').setDescription('Título do painel (padrão: Produtos)').setMaxLength(100))
+      .addStringOption((o) => o.setName('descricao').setDescription('Texto do painel. Use \\n para pular linha').setMaxLength(1000)))
     .addSubcommand((s) => s.setName('canal-vendas').setDescription('Canal onde cada venda é registrada (equipe)')
       .addChannelOption((c) => c.setName('canal').setDescription('Canal da equipe').setRequired(true).addChannelTypes(ChannelType.GuildText))),
 ].map((c) => c.setContexts?.(0) ?? c); // 0 = só em servidores (nada de DM)

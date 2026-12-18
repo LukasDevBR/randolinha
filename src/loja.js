@@ -134,22 +134,28 @@ function dataMP(ms) {
 // ===== Telas =====
 function painelMensagem(guild) {
   const l = loja(guild.id);
-  const comEstoque = l.produtos.filter((p) => p.itens.length);
+  const v = l.vitrine || {};
   const embed = new EmbedBuilder()
-    .setColor(0x5865f2)
-    .setTitle(`Loja — ${guild.name}`.slice(0, 256))
-    .setDescription(
-      (l.produtos.length
-        ? l.produtos.map((p) => `**${p.nome}** — ${reais(p.preco)} • ${p.itens.length ? `${p.itens.length} em estoque` : 'esgotado'}${p.descricao ? `\n${p.descricao}` : ''}`).join('\n\n')
-        : 'Nenhum produto cadastrado ainda.') + '\n\nPagamento por Pix. A entrega é automática assim que o pagamento cai.',
-    )
-    .setFooter({ text: 'Synux • Loja' });
-  const menu = new StringSelectMenuBuilder()
-    .setCustomId('loja:comprar')
-    .setPlaceholder(comEstoque.length ? 'Escolha o produto para comprar' : 'Tudo esgotado no momento');
-  if (comEstoque.length) menu.addOptions(comEstoque.slice(0, 25).map((p) => ({ value: String(p.id), label: p.nome.slice(0, 100), description: `${reais(p.preco)} • ${p.itens.length} em estoque`.slice(0, 100) })));
-  else menu.addOptions({ value: 'nada', label: 'Esgotado' }).setDisabled(true);
-  return { embeds: [embed], components: [new ActionRowBuilder().addComponents(menu)] };
+    .setColor(0x9b5cff)
+    .setAuthor({ name: `${guild.name} • LOJA`.slice(0, 256) })
+    .setTitle((v.titulo || 'Produtos').slice(0, 256))
+    .setDescription((v.descricao || 'Escolha o produto em **Comprar com Pix**, pague o Pix e receba na hora, aqui e na sua DM.').slice(0, 4096))
+    .setFooter({ text: 'Mercado Pago • Pix Copia e Cola' });
+  const icone = guild.iconURL?.({ size: 256 });
+  if (icone) embed.setThumbnail(icone);
+  for (const p of l.produtos.slice(0, 25)) {
+    const estoque = p.itens.length ? `${p.itens.length} em estoque` : '**Esgotado**';
+    embed.addFields({ name: p.nome.slice(0, 256), value: `**${reais(p.preco)}** no Pix\n${estoque}${p.descricao ? `\n${p.descricao}` : ''}`.slice(0, 1024), inline: true });
+  }
+  if (!l.produtos.length) embed.addFields({ name: 'Estoque', value: 'Nenhum produto ainda.' });
+  const temEstoque = l.produtos.some((p) => p.itens.length);
+  return {
+    embeds: [embed],
+    components: [new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId('loja:abrir').setLabel(temEstoque ? 'Comprar com Pix' : 'Esgotado').setStyle(ButtonStyle.Success).setDisabled(!temEstoque),
+      new ButtonBuilder().setCustomId('loja:meus').setLabel('Meu pedido').setStyle(ButtonStyle.Secondary),
+    )],
+  };
 }
 
 /** Atualiza os painéis já publicados (estoque mudou). Painel apagado sai da lista. */
@@ -242,9 +248,13 @@ async function comando(interaction, isStaff) {
     return interaction.reply(ephemeral(`${conta}\n\n${lista || 'Nenhum produto. Crie com `/loja produto-criar`.'}`));
   }
   if (sub === 'painel') {
+    const titulo = interaction.options.getString('titulo');
+    const descricao = interaction.options.getString('descricao');
+    if (titulo || descricao) l.vitrine = { titulo: titulo || l.vitrine?.titulo, descricao: descricao?.replace(/\\n/g, '\n') || l.vitrine?.descricao };
     const m = await interaction.channel.send(painelMensagem(guild));
     l.paineis.push({ channelId: m.channelId, messageId: m.id });
     db.save();
+    await atualizarPaineis(guild);
     return interaction.reply(ephemeral('Painel da loja publicado. Ele se atualiza sozinho quando o estoque muda.'));
   }
   if (sub === 'canal-vendas') {
@@ -297,6 +307,22 @@ async function interacao(interaction, isStaff) {
     db.save();
     await interaction.reply(ephemeral(`${itens.length} item(ns) adicionado(s) em **${produto.nome}**. Estoque agora: ${produto.itens.length}.`));
     return atualizarPaineis(guild);
+  }
+
+  if (acao === 'abrir') {
+    const comEstoque = l.produtos.filter((p) => p.itens.length);
+    if (!comEstoque.length) return interaction.reply(ephemeral('Tudo esgotado no momento.'));
+    const menu = new StringSelectMenuBuilder().setCustomId('loja:comprar').setPlaceholder('Escolha o que você quer comprar')
+      .addOptions(comEstoque.slice(0, 25).map((p) => ({ value: String(p.id), label: p.nome.slice(0, 100), description: `${reais(p.preco)} • ${p.itens.length} em estoque`.slice(0, 100) })));
+    return interaction.reply({ ...ephemeral('Depois de escolher, o bot pede seu e-mail e gera o Pix.'), components: [new ActionRowBuilder().addComponents(menu)] });
+  }
+
+  if (acao === 'meus') {
+    const meus = pedidos().filter((p) => p.guildId === guild.id && p.compradorId === interaction.user.id && p.status !== 'falhou').slice(-5).reverse();
+    if (!meus.length) return interaction.reply(ephemeral('Você ainda não comprou nada aqui.'));
+    const nomeStatus = { pendente: 'esperando pagamento', pago: 'pago e entregue', expirado: 'Pix venceu', cancelado: 'cancelado' };
+    const linhas = meus.map((p) => `**Pedido #${p.id}** • ${p.produtoNome} • ${reais(p.valor)} • ${nomeStatus[p.status] || p.status} • <t:${Math.floor(new Date(p.criadoEm).getTime() / 1000)}:R>${p.status === 'pendente' || p.status === 'pago' ? ` • <#${p.channelId}>` : ''}`);
+    return interaction.reply(ephemeral(`Seus últimos pedidos:\n${linhas.join('\n')}`));
   }
 
   if (acao === 'comprar') {
