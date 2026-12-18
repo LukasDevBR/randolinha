@@ -18,10 +18,11 @@ const {
 } = require('discord.js');
 const db = require('./db');
 const { getConfig, SITE_URL } = require('./config');
+const tickets = require('./tickets');
 
 const MP = 'https://api.mercadopago.com';
 const PIX_MINUTOS = 31; // o Mercado Pago exige no mínimo 30 minutos de validade
-const APAGAR_CANAL_MS = 5 * 60 * 1000; // canal de compra expirada/cancelada some depois de 5 minutos
+const FECHAR_TICKET_MS = 5 * 60 * 1000; // ticket de compra vencida/cancelada fecha depois de 5 minutos
 const ephemeral = (content) => ({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
 
 const env = () => ({
@@ -325,11 +326,6 @@ async function interacao(interaction, isStaff) {
     await encerrar(interaction.client, pedido, 'cancelado');
     return interaction.editReply(pedido.status === 'pago' ? 'O pagamento já tinha caído, então a compra foi entregue.' : 'Compra cancelada.');
   }
-  if (acao === 'fechar') {
-    if (interaction.user.id !== pedido.compradorId && !isStaff) return interaction.reply(ephemeral('Só quem comprou ou a equipe pode fechar.'));
-    await interaction.reply(ephemeral('Fechando o canal...'));
-    return interaction.channel?.delete(`Compra #${pedido.id} fechada`).catch(() => {});
-  }
 }
 
 async function criarPedido(interaction, produtoId) {
@@ -382,31 +378,37 @@ async function criarPedido(interaction, produtoId) {
   pedido.pixCodigo = dados.qr_code;
   db.save();
 
-  // Canal privado da compra: comprador, equipe e o bot.
+  // A compra abre como um ticket de Compras: a equipe pode reivindicar e encerrar como qualquer ticket.
   const cfg = getConfig(guild.id);
   const view = PermissionFlagsBits.ViewChannel;
-  const ler = [view, PermissionFlagsBits.ReadMessageHistory];
+  const talk = [view, PermissionFlagsBits.SendMessages, PermissionFlagsBits.ReadMessageHistory, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.EmbedLinks];
   const overwrites = [
     { id: guild.roles.everyone.id, deny: [view] },
-    { id: interaction.user.id, allow: ler, deny: [PermissionFlagsBits.SendMessages] },
-    { id: interaction.client.user.id, allow: [...ler, PermissionFlagsBits.SendMessages, PermissionFlagsBits.AttachFiles, PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.ManageChannels] },
+    { id: interaction.user.id, allow: talk },
+    { id: interaction.client.user.id, allow: [...talk, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.ManageRoles] },
   ];
-  if (cfg.staffRoleId) overwrites.push({ id: cfg.staffRoleId, allow: ler });
+  if (cfg.staffRoleId) overwrites.push({ id: cfg.staffRoleId, allow: talk });
+  const dono = tickets.donoRoleId(guild.id);
+  if (dono && dono !== cfg.staffRoleId) overwrites.push({ id: dono, allow: talk });
+  const ticket = { id: db.nextId('ticket'), guildId: guild.id, userId: interaction.user.id, username: interaction.user.username, category: 'compras', status: 'aberto', createdAt: new Date().toISOString(), pedidoId: pedido.id };
   let canal;
   try {
     canal = await guild.channels.create({
-      name: `compra-${pedido.id}-${interaction.user.username}`.slice(0, 90),
+      name: `compras-${String(ticket.id).padStart(4, '0')}-${interaction.user.username}`.slice(0, 90),
       type: ChannelType.GuildText,
-      parent: interaction.channel?.parentId || undefined, // mesma categoria do painel
-      topic: `Compra #${pedido.id} • ${produto.nome} • ${interaction.user.username} (${interaction.user.id})`,
+      parent: cfg.ticketCategoryId || interaction.channel?.parentId || undefined,
+      topic: `Ticket #${ticket.id} • Compra #${pedido.id} • ${produto.nome} • ${interaction.user.username} (${interaction.user.id})`.slice(0, 1024),
       permissionOverwrites: overwrites,
       reason: `Compra #${pedido.id}`,
     });
   } catch (e) {
-    console.error('[loja] Erro ao criar canal da compra:', e.message);
+    console.error('[loja] Erro ao criar o ticket da compra:', e.message);
     await mp('PUT', `/v1/payments/${pedido.mpId}`, await tokenDo(guild.id), { status: 'cancelled' }).catch(() => {});
-    return desfazer('Não consegui criar o canal da compra (o bot precisa da permissão **Gerenciar Canais**). Avise a equipe.');
+    return desfazer('Não consegui abrir o ticket da compra (o bot precisa da permissão **Gerenciar Canais**). Avise a equipe.');
   }
+  ticket.channelId = canal.id;
+  db.data.tickets.push(ticket);
+  pedido.ticketId = ticket.id;
   pedido.channelId = canal.id;
   db.save();
 
@@ -420,14 +422,14 @@ async function criarPedido(interaction, produtoId) {
       '',
       'Leia o QR Code no app do seu banco ou use o Pix copia e cola:',
       `\`\`\`${pedido.pixCodigo}\`\`\``,
-      'Assim que o pagamento cair, o produto aparece aqui e na sua DM. Não precisa avisar ninguém.',
+      'Assim que o pagamento cair, o produto aparece aqui e na sua DM. Se precisar de ajuda com a compra, é só escrever aqui que a equipe responde.',
     ].join('\n'));
   if (files.length) embed.setImage('attachment://pix.png');
-  const msg = await canal.send({ content: `${interaction.user}`, embeds: [embed], files, components: [compraBotoes(pedido, true)], allowedMentions: { users: [interaction.user.id] } });
+  const msg = await canal.send({ content: `${interaction.user}`, embeds: [embed], files, components: [compraBotoes(pedido, true), tickets.ticketButtons(ticket)], allowedMentions: { users: [interaction.user.id] } });
   pedido.messageId = msg.id;
   db.save();
   await atualizarPaineis(guild);
-  return interaction.editReply(`Pix gerado! Pague em ${canal}.`);
+  return interaction.editReply(`Pix gerado! Pague no seu ticket: ${canal}.`);
 }
 
 /** Termina a compra: confere o pagamento antes de cancelar, para nunca devolver ao estoque algo que foi pago. */
@@ -446,14 +448,14 @@ async function encerrar(client, pedido, motivo) {
   if (produto && pedido.item) produto.itens.unshift(pedido.item);
   delete pedido.item;
   pedido.status = motivo;
-  pedido.apagarCanalEm = Date.now() + APAGAR_CANAL_MS;
+  pedido.fecharTicketEm = Date.now() + FECHAR_TICKET_MS;
   db.save();
   if (!guild) return;
   await atualizarPaineis(guild);
   const canal = pedido.channelId && (await guild.channels.fetch(pedido.channelId).catch(() => null));
   const msg = canal && pedido.messageId && (await canal.messages.fetch(pedido.messageId).catch(() => null));
-  await msg?.edit({ components: [compraBotoes(pedido, false)] }).catch(() => {});
-  await canal?.send(motivo === 'expirado' ? 'O Pix venceu sem pagamento. Este canal some em 5 minutos.' : 'Compra cancelada. Este canal some em 5 minutos.').catch(() => {});
+  await msg?.edit({ components: [compraBotoes(pedido, false), ...msg.components.slice(1)] }).catch(() => {});
+  await canal?.send(motivo === 'expirado' ? 'O Pix venceu sem pagamento. Este ticket fecha em 5 minutos.' : 'Compra cancelada. Este ticket fecha em 5 minutos.').catch(() => {});
 }
 
 async function entregar(client, pedido) {
@@ -466,11 +468,10 @@ async function entregar(client, pedido) {
   if (!guild) return;
   const canal = pedido.channelId && (await guild.channels.fetch(pedido.channelId).catch(() => null));
   const msg = canal && pedido.messageId && (await canal.messages.fetch(pedido.messageId).catch(() => null));
-  await msg?.edit({ components: [] }).catch(() => {});
+  await msg?.edit({ components: msg.components.slice(1) }).catch(() => {});
   const entrega = new EmbedBuilder().setColor(0x23a55a).setTitle(`Pagamento confirmado — ${pedido.produtoNome}`.slice(0, 256)).setDescription(`Aqui está o seu produto:\n\`\`\`${item}\`\`\`\nGuarde bem. Compra #${pedido.id} em ${guild.name}.`.slice(0, 4096));
   await canal?.send({
     content: `<@${pedido.compradorId}>`, embeds: [entrega], allowedMentions: { users: [pedido.compradorId] },
-    components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`loja:fechar:${pedido.id}`).setLabel('Fechar este canal').setStyle(ButtonStyle.Secondary))],
   }).catch(() => {});
   const user = await client.users.fetch(pedido.compradorId).catch(() => null);
   await user?.send({ embeds: [entrega] }).catch(() => {});
@@ -498,11 +499,10 @@ async function vigiar(client) {
         const token = await tokenDo(pedido.guildId).catch(() => null);
         const pg = token && pedido.mpId && (await mp('GET', `/v1/payments/${pedido.mpId}`, token).catch(() => null));
         if (pg?.status === 'approved') await entregar(client, pedido);
-      } else if (pedido.apagarCanalEm && Date.now() > pedido.apagarCanalEm) {
-        const canal = await client.channels.fetch(pedido.channelId).catch(() => null);
-        await canal?.delete(`Compra #${pedido.id} ${pedido.status}`).catch(() => {});
-        delete pedido.apagarCanalEm;
+      } else if (pedido.fecharTicketEm && Date.now() > pedido.fecharTicketEm) {
+        delete pedido.fecharTicketEm;
         db.save();
+        await tickets.closeTicket(client, pedido.ticketId, { id: 'sistema', name: 'Synux' }, pedido.guildId, { silencioso: true });
       }
     }
   } catch (e) {

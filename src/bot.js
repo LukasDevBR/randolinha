@@ -550,7 +550,7 @@ function helpEmbed(guild) {
       { name: 'Montar o servidor', value: '`/setup` cria e **atualiza** tudo sozinho.\n`/setup modo: Escolher canais` cria só os canais que você marcar.\n`/setup modo: Apagar TODOS` apaga os canais e monta do zero (só o dono).' },
       { name: 'Ajustes', value: '`/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
       { name: 'Proteções', value: 'Quem escrever no canal anti-raid é **expulso na hora**. Reações automáticas em fotos, vídeos e memes (`/configurar reacoes`).' },
-      ...(loja.ativa() ? [{ name: 'Loja com Pix', value: '`/loja conectar` liga o seu Mercado Pago (o dinheiro cai direto na sua conta).\n`/loja produto-criar` • `/loja estoque` (um item por linha) • `/loja painel` publica a loja\n`/loja produtos` • `/loja canal-vendas` • `/loja produto-remover`\nO bot gera o Pix com QR Code, confere o pagamento e entrega sozinho.' }] : []),
+      ...(loja.ativa() ? [{ name: 'Loja com Pix', value: '`/loja conectar` liga o seu Mercado Pago (o dinheiro cai direto na sua conta).\n`/loja produto-criar` • `/loja estoque` (um item por linha) • `/loja painel` publica a loja\n`/loja produtos` • `/loja canal-vendas` • `/loja produto-remover`\nCada compra abre um ticket de Compras: o bot gera o Pix com QR Code, confere o pagamento e entrega sozinho, e a equipe atende ali se precisar.' }] : []),
     );
 }
 

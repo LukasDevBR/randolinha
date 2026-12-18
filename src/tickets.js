@@ -200,7 +200,9 @@ async function claimTicket(interaction, ticketId) {
     ], `Ticket #${ticket.id} reivindicado por ${interaction.user.username}`)
     .catch((e) => console.error('[ticket] Não consegui ajustar permissões do ticket:', e.message));
 
-  await interaction.message.edit({ components: [ticketButtons(ticket)] }).catch(() => {});
+  // Troca só a linha de botões do ticket (no ticket de compra, a linha do Pix continua).
+  const rows = interaction.message.components.map((r) => (r.components.some((c) => c.customId?.startsWith('ticket:')) ? ticketButtons(ticket) : r));
+  await interaction.message.edit({ components: rows }).catch(() => {});
   await channel.send(`${interaction.user} reivindicou este ticket e vai te atender, <@${ticket.userId}>!`).catch(() => {});
 
   const total = points.userWeekTotal(interaction.guildId, interaction.user.id);
@@ -235,7 +237,7 @@ async function collectTranscript(channel) {
 }
 
 /** Encerra um ticket (botão, comando /fechar-ticket ou painel web). */
-async function closeTicket(client, ticketId, closer, guildId) {
+async function closeTicket(client, ticketId, closer, guildId, { silencioso = false } = {}) {
   const ticket = db.data.tickets.find((t) => t.id === Number(ticketId));
   // Segurança: um servidor nunca encerra ticket de outro.
   if (!ticket || (guildId && ticket.guildId !== guildId)) return { ok: false, message: 'Ticket não encontrado.' };
@@ -254,6 +256,7 @@ async function closeTicket(client, ticketId, closer, guildId) {
     setTimeout(() => channel.delete(`Ticket #${ticket.id} encerrado`).catch(() => {}), 5000);
   }
 
+  if (silencioso) return { ok: true, message: `Ticket #${ticket.id} encerrado.` };
   const user = await client.users.fetch(ticket.userId).catch(() => null);
   await user
     ?.send(`Seu ticket #${ticket.id} (${CATEGORIES[ticket.category]?.label || ticket.category}) no **${channel?.guild?.name || 'servidor'}** foi encerrado pela equipe. Obrigado pelo contato!`)
@@ -272,4 +275,4 @@ function onChannelDelete(channel) {
   db.save();
 }
 
-module.exports = { CATEGORIES, ticketPanelMessage, openTicket, closeTicket, onChannelDelete, claimTicket, canClose };
+module.exports = { CATEGORIES, ticketPanelMessage, openTicket, closeTicket, onChannelDelete, claimTicket, canClose, ticketButtons, donoRoleId };
