@@ -277,9 +277,13 @@ async function comando(interaction, isStaff) {
   const produto = l.produtos.find((p) => p.id === interaction.options.getInteger('produto'));
   if (sub === 'estoque') {
     if (!produto) return interaction.reply(ephemeral('Produto não encontrado. Veja a lista em `/loja produtos`.'));
-    return interaction.showModal(new ModalBuilder().setCustomId(`loja:estoque:${produto.id}`).setTitle(`Estoque: ${produto.nome}`.slice(0, 45)).addComponents(
-      new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('itens').setLabel('Um item por linha (o que o comprador recebe)').setStyle(TextInputStyle.Paragraph).setMaxLength(4000).setRequired(true)),
-    ));
+    // Abre com o estoque atual para editar (apagar linhas = tirar do estoque). Se não couber no formulário, só acrescenta.
+    const atual = produto.itens.join('\n');
+    const editar = atual.length <= 4000;
+    const campo = new TextInputBuilder().setCustomId('itens').setStyle(TextInputStyle.Paragraph).setMaxLength(4000).setRequired(false)
+      .setLabel(editar ? 'Um item por linha. Apague o que quer tirar' : 'Estoque grande: escreva só os itens novos');
+    if (editar && atual) campo.setValue(atual);
+    return interaction.showModal(new ModalBuilder().setCustomId(`loja:estoque:${produto.id}:${editar ? 'editar' : 'somar'}`).setTitle(`Estoque: ${produto.nome}`.slice(0, 45)).addComponents(new ActionRowBuilder().addComponents(campo)));
   }
   if (sub === 'produto-remover') {
     if (!produto) return interaction.reply(ephemeral('Produto não encontrado.'));
@@ -352,7 +356,18 @@ async function interacao(interaction, isStaff) {
     if (!isStaff) return interaction.reply(ephemeral('Sem permissão.'));
     const produto = l.produtos.find((p) => p.id === Number(id));
     if (!produto) return interaction.reply(ephemeral('Esse produto não existe mais.'));
-    const itens = interaction.fields.getTextInputValue('itens').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    let itens = interaction.fields.getTextInputValue('itens').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    if (interaction.customId.split(':')[3] === 'editar') {
+      // Alguém pode ter comprado enquanto o formulário estava aberto: item reservado ou vendido não volta ao estoque.
+      const saiu = new Set(pedidos().filter((p) => p.guildId === guild.id && p.produtoId === produto.id && ['pendente', 'pago'].includes(p.status) && p.item).map((p) => p.item));
+      itens = itens.filter((i) => !saiu.has(i));
+      const antes = produto.itens.length;
+      produto.itens = itens;
+      db.save();
+      await interaction.reply(ephemeral(`Estoque de **${produto.nome}** salvo: ${antes} antes, ${produto.itens.length} agora.`));
+      return atualizarPaineis(guild);
+    }
+    if (!itens.length) return interaction.reply(ephemeral('Nenhum item escrito.'));
     produto.itens.push(...itens);
     db.save();
     await interaction.reply(ephemeral(`${itens.length} item(ns) adicionado(s) em **${produto.nome}**. Estoque agora: ${produto.itens.length}.`));
