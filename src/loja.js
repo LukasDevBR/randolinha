@@ -232,10 +232,10 @@ async function comando(interaction, isStaff) {
   const guild = interaction.guild;
   if (!ativa()) return interaction.reply(ephemeral('A loja ainda não está disponível neste bot.'));
   const l = loja(guild.id);
-  const admin = interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild);
+  const dono = interaction.user.id === guild.ownerId; // só o dono do servidor escolhe a conta que recebe
 
   if (sub === 'conectar' || sub === 'desconectar') {
-    if (!admin) return interaction.reply(ephemeral('Só quem pode gerenciar o servidor conecta a conta do Mercado Pago.'));
+    if (!dono) return interaction.reply(ephemeral('Só o dono do servidor conecta ou desconecta a conta do Mercado Pago.'));
     if (sub === 'desconectar') {
       if (pedidos().some((p) => p.guildId === guild.id && p.status === 'pendente')) return interaction.reply(ephemeral('Tem compra esperando pagamento. Espere ela terminar para desconectar.'));
       delete l.vendedor;
@@ -332,7 +332,7 @@ async function interacao(interaction, isStaff) {
   }
 
   if (acao === 'codigo') {
-    if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) return interaction.reply(ephemeral('Sem permissão.'));
+    if (interaction.user.id !== guild.ownerId) return interaction.reply(ephemeral('Só o dono do servidor conecta a conta do Mercado Pago.'));
     const [state, code] = interaction.fields.getTextInputValue('codigo').trim().split('~');
     if (!code || !conferirState(state, guild.id, interaction.user.id)) return interaction.reply(ephemeral('Esse código não é deste servidor, é de outra pessoa ou já venceu. Use `/loja conectar` de novo.'));
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -341,11 +341,6 @@ async function interacao(interaction, isStaff) {
       l.vendedor = { ...(await trocarToken({ grant_type: 'authorization_code', code, redirect_uri: env().redirect, test_token: 'false' })), conectadoPor: interaction.user.id, conectadoEm: new Date().toISOString() };
       db.save();
       console.log(`[loja] Mercado Pago ${trocou ? 'trocado' : 'conectado'} em ${guild.id} por ${interaction.user.id}`);
-      // Quem tem "Gerenciar servidor" pode trocar a conta que recebe: o dono do servidor sempre fica sabendo.
-      const dono = await Promise.resolve().then(() => guild.fetchOwner()).catch(() => null); // aviso falhar não desfaz a conexão
-      if (dono && dono.id !== interaction.user.id) {
-        await dono.send(`Aviso de segurança: **${interaction.user.username}** (${interaction.user.id}) ${trocou ? 'trocou' : 'conectou'} a conta do Mercado Pago que recebe as vendas da loja do **${guild.name}**. Se isso não foi combinado, use \`/loja desconectar\` e conecte a conta certa.`).catch(() => {});
-      }
       return interaction.editReply('Mercado Pago conectado! Agora rode `/setup` para criar a categoria **Loja online** (#comprar e #vendas-concluídas) e cadastre os produtos com `/loja produto-criar`.');
     } catch (e) {
       console.error('[loja] Erro ao conectar:', e.message);
