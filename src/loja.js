@@ -160,30 +160,51 @@ function dataMP(ms) {
 }
 
 // ===== Telas =====
+// O painel do canal só explica como comprar; a lista com preço e estoque abre em "Ver produtos".
+const COMO_COMPRAR = [
+  '1. Clique em **Ver produtos** e escolha o que quer.',
+  '2. Digite o seu e-mail. O bot abre um ticket só seu com o Pix.',
+  '3. Pague pelo QR Code ou pelo Pix copia e cola em até 30 minutos.',
+  '4. Assim que o pagamento cai, o produto aparece no ticket e na sua DM.',
+  '',
+  'Perdeu o produto? Clique em **Meu pedido**.',
+].join('\n');
+
 function painelMensagem(guild) {
-  const l = loja(guild.id);
-  const v = l.vitrine || {};
+  const v = loja(guild.id).vitrine || {};
   const embed = new EmbedBuilder()
     .setColor(0x9b5cff)
     .setAuthor({ name: `${guild.name} • LOJA`.slice(0, 256) })
-    .setTitle((v.titulo || 'Produtos').slice(0, 256))
-    .setDescription((v.descricao || 'Escolha o produto em **Comprar com Pix**, pague o Pix e receba na hora, aqui e na sua DM.').slice(0, 4096))
-    .setFooter({ text: 'Mercado Pago • Pix Copia e Cola' });
+    .setTitle((v.titulo || 'Como comprar').slice(0, 256))
+    .setDescription((v.descricao || COMO_COMPRAR).slice(0, 4096))
+    .setFooter({ text: 'Pagamento por Pix com Mercado Pago' });
   const icone = guild.iconURL?.({ size: 256 });
   if (icone) embed.setThumbnail(icone);
+  return {
+    embeds: [embed],
+    components: [new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId('loja:abrir').setLabel('Ver produtos').setStyle(ButtonStyle.Success),
+      new ButtonBuilder().setCustomId('loja:meus').setLabel('Meu pedido').setStyle(ButtonStyle.Secondary),
+    )],
+  };
+}
+
+/** A lista que abre em "Ver produtos": preço e estoque de cada um, e o menu para comprar. */
+function vitrineMensagem(guild) {
+  const l = loja(guild.id);
+  const embed = new EmbedBuilder().setColor(0x9b5cff).setTitle('Produtos');
   for (const p of l.produtos.slice(0, 25)) {
     const estoque = p.itens.length ? `${p.itens.length} em estoque` : '**Esgotado**';
     embed.addFields({ name: p.nome.slice(0, 256), value: `**${reais(p.preco)}** no Pix\n${estoque}${p.descricao ? `\n${p.descricao}` : ''}`.slice(0, 1024), inline: true });
   }
-  if (!l.produtos.length) embed.addFields({ name: 'Estoque', value: 'Nenhum produto ainda.' });
-  const temEstoque = l.produtos.some((p) => p.itens.length);
-  return {
-    embeds: [embed],
-    components: [new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('loja:abrir').setLabel(temEstoque ? 'Comprar com Pix' : 'Esgotado').setStyle(ButtonStyle.Success).setDisabled(!temEstoque),
-      new ButtonBuilder().setCustomId('loja:meus').setLabel('Meu pedido').setStyle(ButtonStyle.Secondary),
-    )],
-  };
+  if (!l.produtos.length) embed.setDescription('Nenhum produto ainda.');
+  const comEstoque = l.produtos.filter((p) => p.itens.length);
+  if (l.produtos.length && !comEstoque.length) embed.setDescription('Tudo esgotado no momento. Volte mais tarde.');
+  const components = comEstoque.length ? [new ActionRowBuilder().addComponents(
+    new StringSelectMenuBuilder().setCustomId('loja:comprar').setPlaceholder('Escolha o que você quer comprar')
+      .addOptions(comEstoque.slice(0, 25).map((p) => ({ value: String(p.id), label: p.nome.slice(0, 100), description: `${reais(p.preco)} • ${p.itens.length} em estoque`.slice(0, 100) }))),
+  )] : [];
+  return { embeds: [embed], components, flags: MessageFlags.Ephemeral };
 }
 
 /** Publica o painel num canal (ou só atualiza, se já tem um lá). Usado pelo /setup. */
@@ -374,13 +395,7 @@ async function interacao(interaction, isStaff) {
     return atualizarPaineis(guild);
   }
 
-  if (acao === 'abrir') {
-    const comEstoque = l.produtos.filter((p) => p.itens.length);
-    if (!comEstoque.length) return interaction.reply(ephemeral('Tudo esgotado no momento.'));
-    const menu = new StringSelectMenuBuilder().setCustomId('loja:comprar').setPlaceholder('Escolha o que você quer comprar')
-      .addOptions(comEstoque.slice(0, 25).map((p) => ({ value: String(p.id), label: p.nome.slice(0, 100), description: `${reais(p.preco)} • ${p.itens.length} em estoque`.slice(0, 100) })));
-    return interaction.reply({ ...ephemeral('Depois de escolher, o bot pede seu e-mail e gera o Pix.'), components: [new ActionRowBuilder().addComponents(menu)] });
-  }
+  if (acao === 'abrir') return interaction.reply(vitrineMensagem(guild));
 
   if (acao === 'meus') {
     const meus = pedidos().filter((p) => p.guildId === guild.id && p.compradorId === interaction.user.id && p.status !== 'falhou').slice(-5).reverse();

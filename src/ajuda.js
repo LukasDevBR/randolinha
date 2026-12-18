@@ -157,8 +157,8 @@ const TOPICOS = [
     id: 'comprar', nome: 'Loja: como comprar', quem: 'Todo mundo', resumo: 'Comprar com Pix', soLoja: true,
     oque: 'A loja vende produtos digitais por Pix. O bot confere o pagamento e entrega sozinho.',
     passos: (g, c) => [
-      `1. Vá em ${canal(g, c.lojaChannelId, 'comprar')} e veja os produtos, o preço e o estoque.`,
-      '2. Clique em **Comprar com Pix** e escolha o produto no menu.',
+      `1. Vá em ${canal(g, c.lojaChannelId, 'comprar')} e clique em **Ver produtos**: aparecem o preço e o estoque de cada um.`,
+      '2. Escolha o produto no menu.',
       '3. Digite o seu e-mail (o Mercado Pago exige no Pix).',
       '4. O bot abre um ticket de **Compras** com o QR Code e o código Pix copia e cola.',
       '5. Pague no app do seu banco em até 30 minutos. Use **Copiar código Pix** no celular.',

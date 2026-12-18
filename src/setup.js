@@ -345,7 +345,7 @@ async function runSetup(guild, { clean = false, only: chosen = null } = {}) {
   const shopRead = [hidden, ow(memberRole, READ, [...NO_TALK, P.AddReactions]), ow(staffRole, READ, [...NO_TALK, P.AddReactions])];
   const keepOld = (key) => (channels.has(old[key]) ? old[key] : '');
   const lojaCat = lojaOn ? await category(['lojaChannelId', 'vendasChannelId'], 'Loja online', CAT, shopRead, null, { configuredId: parentOf(old.lojaChannelId) }) : '';
-  const lojaCh = lojaOn ? await pick('lojaChannelId', 'comprar', T, shopRead, lojaCat, { configuredId: old.lojaChannelId, topic: 'Clique em Comprar com Pix, escolha o produto e pague. A entrega é automática.' }) : keepOld('lojaChannelId');
+  const lojaCh = lojaOn ? await pick('lojaChannelId', 'comprar', T, shopRead, lojaCat, { configuredId: old.lojaChannelId, topic: 'Clique em Ver produtos, escolha o produto e pague o Pix. A entrega é automática.' }) : keepOld('lojaChannelId');
   const vendasCh = lojaOn ? await pick('vendasChannelId', 'vendas-concluídas', T, shopRead, lojaCat, { configuredId: old.vendasChannelId, topic: 'Cada venda concluída aparece aqui, com a nota que o cliente deu.' }) : keepOld('vendasChannelId');
 
   // 8. Anti-raid: canal aberto a todos de propósito (é uma armadilha).
