@@ -85,5 +85,5 @@
 
   <!-- emblema R no queixo -->
   <rect x="232" y="354" width="48" height="38" rx="10" fill="#0b0b14" stroke="url(#neon)" stroke-width="3"/>
-  <text x="256" y="383" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="28" text-anchor="middle" fill="#22d3ee">R</text>
+  <text x="256" y="383" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="28" text-anchor="middle" fill="#22d3ee">S</text>
 </svg>

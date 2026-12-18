@@ -1,13 +1,13 @@
 [Unit]
-Description=Randolinha - bot do Discord
+Description=Synux - bot do Discord
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=randolinha
-Group=randolinha
-WorkingDirectory=/opt/randolinha
+User=synux
+Group=synux
+WorkingDirectory=/opt/synux
 ExecStart=/usr/bin/node src/index.js
 Restart=always
 RestartSec=5

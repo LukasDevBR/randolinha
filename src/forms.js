@@ -13,16 +13,16 @@ const db = require('./db');
 const { getConfig, render } = require('./config');
 
 const STATUS = {
-  pendente: { label: '⏳ Pendente', color: 0xf0b232 },
-  aprovado: { label: '✅ Aprovado', color: 0x23a55a },
-  recusado: { label: '❌ Recusado', color: 0xf23f43 },
+  pendente: { label: 'Pendente', color: 0xf0b232 },
+  aprovado: { label: 'Aprovado', color: 0x23a55a },
+  recusado: { label: 'Recusado', color: 0xf23f43 },
 };
 
 function formPanelMessage(guild) {
   const cfg = getConfig(guild.id);
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
-    .setTitle(`📋 Formulário de entrada — ${guild.name}`.slice(0, 256))
+    .setTitle(`Formulário de entrada — ${guild.name}`.slice(0, 256))
     .setDescription(
       [
         'Para liberar seu acesso ao servidor, clique no botão abaixo e responda:',
@@ -33,13 +33,13 @@ function formPanelMessage(guild) {
         '• O que fez você se interessar pelo servidor',
         '• Como você pretende contribuir',
         '',
-        `🔞 Idade mínima: **${cfg.minAge} anos**.`,
-        '🔒 Suas respostas ficam visíveis apenas para a equipe.',
+        `Idade mínima: **${cfg.minAge} anos**.`,
+        'Suas respostas ficam visíveis apenas para a equipe.',
       ].join('\n'),
     )
-    .setFooter({ text: `Randolinha • ${guild.name}`.slice(0, 2048) });
+    .setFooter({ text: `Synux • ${guild.name}`.slice(0, 2048) });
   const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId('form:open').setLabel('Preencher formulário').setEmoji('📝').setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId('form:open').setLabel('Preencher formulário').setStyle(ButtonStyle.Primary),
   );
   return { embeds: [embed], components: [row] };
 }
@@ -104,7 +104,7 @@ function formEmbed(form) {
     const who = form.reviewedBy?.name || 'desconhecido';
     let value = `${STATUS[form.status].label} por **${who}** em <t:${Math.floor(new Date(form.reviewedAt).getTime() / 1000)}:f>`;
     if (form.status === 'recusado' && form.reason) value += `\nMotivo: ${form.reason}`;
-    if (form.notes?.length) value += `\n⚠️ ${form.notes.join('\n⚠️ ')}`;
+    if (form.notes?.length) value += `\n${form.notes.join('\n')}`;
     embed.addFields({ name: 'Análise', value: value.slice(0, 1024) });
   }
   return embed;
@@ -113,8 +113,8 @@ function formEmbed(form) {
 function reviewButtons(form) {
   const done = form.status !== 'pendente';
   return new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId(`form:approve:${form.id}`).setLabel('Aprovar').setEmoji('✅').setStyle(ButtonStyle.Success).setDisabled(done),
-    new ButtonBuilder().setCustomId(`form:reject:${form.id}`).setLabel('Recusar').setEmoji('❌').setStyle(ButtonStyle.Danger).setDisabled(done),
+    new ButtonBuilder().setCustomId(`form:approve:${form.id}`).setLabel('Aprovar').setStyle(ButtonStyle.Success).setDisabled(done),
+    new ButtonBuilder().setCustomId(`form:reject:${form.id}`).setLabel('Recusar').setStyle(ButtonStyle.Danger).setDisabled(done),
   );
 }
 
@@ -158,21 +158,21 @@ async function handleSubmit(interaction) {
   const ageRaw = get('age');
   const age = Number.parseInt(ageRaw, 10);
   if (!/^\d{1,3}$/.test(ageRaw) || age < 1 || age > 120) {
-    return interaction.reply({ content: '⚠️ Idade inválida. Digite apenas números (ex.: 18) e envie de novo.', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: 'Idade inválida. Digite apenas números (ex.: 18) e envie de novo.', flags: MessageFlags.Ephemeral });
   }
 
   const previous = latestFormOf(interaction.guildId, interaction.user.id);
   if (previous?.status === 'pendente') {
-    return interaction.reply({ content: '⏳ Você já tem um formulário em análise. Aguarde a resposta da equipe!', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: 'Você já tem um formulário em análise. Aguarde a resposta da equipe!', flags: MessageFlags.Ephemeral });
   }
   // Anti-spam: depois de uma recusa, espera 10 minutos para mandar outro.
   const COOLDOWN_MS = 10 * 60 * 1000;
   if (previous?.status === 'recusado' && Date.now() - new Date(previous.reviewedAt).getTime() < COOLDOWN_MS) {
     const min = Math.ceil((COOLDOWN_MS - (Date.now() - new Date(previous.reviewedAt).getTime())) / 60000);
-    return interaction.reply({ content: `⏳ Seu último formulário foi recusado há pouco. Revise suas respostas e tente de novo em ${min} min.`, flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: `Seu último formulário foi recusado há pouco. Revise suas respostas e tente de novo em ${min} min.`, flags: MessageFlags.Ephemeral });
   }
   if (cfg.memberRoleId && interaction.member?.roles?.cache?.has(cfg.memberRoleId)) {
-    return interaction.reply({ content: '✅ Você já é membro aprovado do servidor!', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: 'Você já é membro aprovado do servidor!', flags: MessageFlags.Ephemeral });
   }
 
   const form = {
@@ -198,7 +198,7 @@ async function handleSubmit(interaction) {
   if (age < cfg.minAge) {
     form.status = 'recusado';
     form.reason = `Idade abaixo do mínimo (${cfg.minAge} anos)`;
-    form.reviewedBy = { id: 'auto', name: 'Randolinha (automático)' };
+    form.reviewedBy = { id: 'auto', name: 'Synux (automático)' };
     form.reviewedAt = new Date().toISOString();
     db.save();
     const text = render(cfg.texts.underage, vars);
@@ -210,7 +210,7 @@ async function handleSubmit(interaction) {
   db.save();
   await sendToReviewChannel(interaction.client, form);
   return interaction.editReply({
-    content: '📨 Formulário enviado! A equipe vai analisar e você receberá a resposta por mensagem privada. Deixe suas DMs abertas para o servidor.',
+    content: 'Formulário enviado! A equipe vai analisar e você receberá a resposta por mensagem privada. Deixe suas DMs abertas para o servidor.',
   });
 }
 
@@ -276,7 +276,7 @@ async function decide(client, formId, decision, reviewer, reason, guildId) {
 
   db.save();
   await updateReviewMessage(client, form);
-  const extra = notes.length ? `\n⚠️ ${notes.join('\n⚠️ ')}` : '';
+  const extra = notes.length ? `\n${notes.join('\n')}` : '';
   return { ok: true, message: `Formulário #${form.id} ${decision}.${extra}` };
 }
 

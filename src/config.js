@@ -1,24 +1,24 @@
 const db = require('./db');
 
-const BOT_NAME = 'Randolinha';
-const OWNER_TAG = '@tio_rafas'; // dono/criador do Randolinha
+const BOT_NAME = 'Synux';
+const OWNER_TAG = '@tio_rafas'; // dono/criador do Synux
 const HOME_SERVER_NAME = 'Proibido Randolas'; // servidor de origem
 // Pasta com TERMOS.md e PRIVACIDADE.md (o repositório precisa continuar público).
-const LEGAL_URL = 'https://github.com/LukasDevBR/randolinha/blob/main/docs';
-const SITE_URL = 'https://lukasdevbr.github.io/randolinha/';
+const LEGAL_URL = 'https://github.com/LukasDevBR/synux/blob/main/docs';
+const SITE_URL = 'https://lukasdevbr.github.io/synux/';
 
 // Textos padrão (editáveis no painel web e no /configurar texto).
 // Variáveis: {usuario} menção, {nome} nome, {servidor}, {membros} total de membros,
 // {canal_formulario}, {motivo}, {idade_minima}
 const DEFAULT_TEXTS = {
   welcome:
-    '👋 Seja bem-vindo(a) ao **{servidor}**, {usuario}!\n' +
+    'Seja bem-vindo(a) ao **{servidor}**, {usuario}!\n' +
     'Você é o membro nº **{membros}**. Para liberar seu acesso, preencha o formulário em {canal_formulario}. ' +
     'A equipe vai analisar e te responder em breve!',
   goodbye:
-    '😢 **{nome}** saiu do **{servidor}**.\nVolte sempre! As portas estão abertas. Agora somos **{membros}** membros.',
+    '**{nome}** saiu do **{servidor}**.\nVolte sempre! As portas estão abertas. Agora somos **{membros}** membros.',
   approved:
-    '🎉 Parabéns, **{nome}**! Seu formulário no **{servidor}** foi **APROVADO**.\n' +
+    'Parabéns, **{nome}**! Seu formulário no **{servidor}** foi **APROVADO**.\n' +
     'Seu acesso já está liberado. Leia as regras, se apresente e aproveite — seja muito bem-vindo(a) à família!',
   rejected:
     'Olá, **{nome}**. A equipe do **{servidor}** analisou seu formulário e, infelizmente, ele foi **RECUSADO** desta vez.\n' +
@@ -65,11 +65,11 @@ function getConfig(guildId) {
   // Canais criados pelo /setup (fora do painel): chat geral e comandos da equipe.
   cfg.generalChannelId = saved.generalChannelId || '';
   cfg.commandsChannelId = saved.commandsChannelId || '';
-  cfg.botVoiceChannelId = saved.botVoiceChannelId || ''; // call "⚡ Trabalhando" onde o bot fica 24/7
+  cfg.botVoiceChannelId = saved.botVoiceChannelId || ''; // call "Trabalhando" onde o bot fica 24/7
   cfg.memberCommandsChannelId = saved.memberCommandsChannelId || ''; // canal de comandos dos membros
-  cfg.updatesChannelId = saved.updatesChannelId || ''; // #novidades📢 (avisos de atualização do bot)
-  cfg.levelUpChannelId = saved.levelUpChannelId || ''; // #subiu-de-nível🆙 (avisos de nível)
-  cfg.createCallChannelId = saved.createCallChannelId || ''; // "➕ Criar call" (calls temporárias)
+  cfg.updatesChannelId = saved.updatesChannelId || ''; // #novidades(avisos de atualização do bot)
+  cfg.levelUpChannelId = saved.levelUpChannelId || ''; // #subiu-de-nível(avisos de nível)
+  cfg.createCallChannelId = saved.createCallChannelId || ''; // "Criar call" (calls temporárias)
   cfg.levelRoleIds = saved.levelRoleIds && typeof saved.levelRoleIds === 'object' ? { ...saved.levelRoleIds } : {}; // nível -> cargo
   // canalId -> lista de emojis das reações automáticas
   cfg.autoReact = {};

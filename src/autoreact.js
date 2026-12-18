@@ -1,4 +1,4 @@
-// Reações automáticas: em canais escolhidos, o Randolinha reage em toda mensagem que tiver mídia
+// Reações automáticas: em canais escolhidos, o Synux reage em toda mensagem que tiver mídia
 // (foto, vídeo, arquivo, figurinha ou link). Mensagem só de texto não ganha reação.
 const { PermissionFlagsBits } = require('discord.js');
 const { getConfig } = require('./config');
@@ -10,7 +10,7 @@ const URL_RE = /https?:\/\/\S+/i;
 const CUSTOM_RE = /<a?:\w{2,32}:(\d{17,20})>/g;
 const UNICODE_RE = /\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*|[\u{1F1E6}-\u{1F1FF}]{2}/gu;
 
-/** Extrai até 5 emojis de um texto ("🔥 😂 <:pog:123>"). Emoji personalizado só vale se for deste servidor. */
+/** Extrai até 5 emojis de um texto ("<:pog:123>"). Emoji personalizado só vale se for deste servidor. */
 function parseEmojis(text, guild) {
   const found = [];
   for (const m of String(text).matchAll(CUSTOM_RE)) {

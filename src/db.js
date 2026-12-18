@@ -90,7 +90,7 @@ function guild(guildId) {
   return g;
 }
 
-/** Apaga tudo de um servidor (quando o Randolinha é removido dele). */
+/** Apaga tudo de um servidor (quando o Synux é removido dele). */
 function purgeGuild(guildId) {
   delete data.guilds[guildId];
   for (const key of ['forms', 'tickets', 'warnings', 'points']) data[key] = data[key].filter((r) => r.guildId !== guildId);

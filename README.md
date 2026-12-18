@@ -1,18 +1,18 @@
 <p align="center">
-  <img src="assets/banner.png" alt="Randolinha" width="100%">
+  <img src="assets/banner.png" alt="Synux" width="100%">
 </p>
 
-# Randolinha
+# Synux
 
 Bot de Discord em português que cuida da entrada de membros, dos tickets e da moderação de um servidor. Comecei a fazer para o Proibido Randolas, e hoje ele funciona em qualquer servidor.
 
-[Site](https://lukasdevbr.github.io/randolinha/) · [Adicionar ao Discord](https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099932232918&scope=bot+applications.commands) · [Termos de Uso](docs/TERMOS.md) · [Privacidade](docs/PRIVACIDADE.md)
+[Site](https://lukasdevbr.github.io/synux/) · [Adicionar ao Discord](https://discord.com/oauth2/authorize?client_id=1577047837361967255&permissions=1099932232918&scope=bot+applications.commands) · [Termos de Uso](docs/TERMOS.md) · [Privacidade](docs/PRIVACIDADE.md)
 
 ## Como usar
 
 1. Adicione o bot pelo link acima.
 2. Use `/setup`. Ele cria as categorias, os canais, os cargos e os painéis, e reaproveita os que já existirem.
-3. Em Configurações do servidor > Cargos, arraste o cargo do Randolinha para cima de Membro e Equipe. Sem isso ele não consegue dar esses cargos.
+3. Em Configurações do servidor > Cargos, arraste o cargo do Synux para cima de Membro e Equipe. Sem isso ele não consegue dar esses cargos.
 
 ## O que ele faz
 
@@ -68,8 +68,8 @@ O `/setup` tem três modos:
 Precisa do [Node.js](https://nodejs.org) 18.17 ou mais novo e de um app criado no [portal do Discord](https://discord.com/developers/applications), com Server Members Intent e Message Content Intent ativados.
 
 ```bash
-git clone https://github.com/LukasDevBR/randolinha.git
-cd randolinha
+git clone https://github.com/LukasDevBR/synux.git
+cd synux
 npm install
 cp .env.example .env
 ```

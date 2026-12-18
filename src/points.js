@@ -48,7 +48,7 @@ function userWeekTotal(guildId, userId, week = weekKey()) {
 
 function progressBar(value, goal, size = 10) {
   const filled = Math.max(0, Math.min(size, Math.floor((value / goal) * size)));
-  return '🟩'.repeat(filled) + '⬛'.repeat(size - filled);
+  return '█'.repeat(filled) + '░'.repeat(size - filled);
 }
 
 function userEmbed(guildId, user) {
@@ -58,8 +58,8 @@ function userEmbed(guildId, user) {
   const recent = db.data.points.filter((p) => p.guildId === guildId && p.userId === user.id && p.week === week).slice(-8).reverse();
   const embed = new EmbedBuilder()
     .setColor(total >= weeklyGoal ? 0x23a55a : 0x5865f2)
-    .setTitle(`⭐ Pontos de ${user.username}`)
-    .setDescription(`Semana ${weekLabel(week)}\n**${total}/${weeklyGoal} pontos** ${total >= weeklyGoal ? '— 🎯 meta batida!' : ''}\n${progressBar(total, weeklyGoal)}`)
+    .setTitle(`Pontos de ${user.username}`)
+    .setDescription(`Semana ${weekLabel(week)}\n**${total}/${weeklyGoal} pontos** ${total >= weeklyGoal ? '— meta batida!' : ''}\n${progressBar(total, weeklyGoal)}`)
     .setThumbnail(user.displayAvatarURL({ size: 128 }));
   if (recent.length) {
     embed.addFields({ name: 'Últimos pontos', value: recent.map((p) => `${p.amount > 0 ? '+' : ''}${p.amount} • ${p.reason}`).join('\n').slice(0, 1024) });
@@ -70,13 +70,12 @@ function userEmbed(guildId, user) {
 function rankingEmbed(guild, week = weekKey(), title) {
   const { weeklyGoal } = getConfig(guild.id);
   const list = weekTotals(guild.id, week);
-  const medals = ['🥇', '🥈', '🥉'];
   const lines = list.slice(0, 25).map((t, i) =>
-    `${medals[i] || `**${i + 1}.**`} <@${t.userId}> — **${t.total}** pts (${t.tickets} ticket${t.tickets === 1 ? '' : 's'}) ${t.total >= weeklyGoal ? '🎯' : ''}`);
+    `**${i + 1}.** <@${t.userId}> — **${t.total}** pts (${t.tickets} ticket${t.tickets === 1 ? '' : 's'}) ${t.total >= weeklyGoal ? '(meta batida)' : ''}`);
   const hit = list.filter((t) => t.total >= weeklyGoal).length;
   return new EmbedBuilder()
     .setColor(0xf0b232)
-    .setTitle(title || `🏆 Ranking de pontos — semana ${weekLabel(week)}`)
+    .setTitle(title || `Ranking de pontos — semana ${weekLabel(week)}`)
     .setDescription(lines.join('\n') || 'Ninguém pontuou ainda nesta semana.')
     .setFooter({ text: `Meta semanal: ${weeklyGoal} pts • ${hit} bateram a meta • ${guild.name}`.slice(0, 2048) });
 }
@@ -96,8 +95,8 @@ function startWeeklyReset(client) {
     if (!cfg.pointsChannelId || !weekTotals(guild.id, finished).length) return;
     const channel = await guild.channels.fetch(cfg.pointsChannelId).catch(() => null);
     if (!channel?.isTextBased()) return;
-    await channel.send({ embeds: [rankingEmbed(guild, finished, `🏁 Resultado final — semana ${weekLabel(finished)}`)] }).catch(() => {});
-    await channel.send(`🔄 **Nova semana começou!** Os pontos foram zerados. Meta: **${cfg.weeklyGoal} pontos**. Bora! 💪`).catch(() => {});
+    await channel.send({ embeds: [rankingEmbed(guild, finished, `Resultado final — semana ${weekLabel(finished)}`)] }).catch(() => {});
+    await channel.send(`**Nova semana começou!** Os pontos foram zerados. Meta: **${cfg.weeklyGoal} pontos**. Bora!`).catch(() => {});
   };
   const check = async () => {
     for (const guild of client.guilds.cache.values()) await checkGuild(guild).catch((e) => console.error(`[pontos] Erro na virada da semana (${guild.id}):`, e.message));

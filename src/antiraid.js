@@ -13,11 +13,11 @@ function trapWarningMessage() {
     embeds: [
       new EmbedBuilder()
         .setColor(0xf23f43)
-        .setTitle('🚨 NÃO ESCREVA NADA AQUI')
+        .setTitle('NÃO ESCREVA NADA AQUI')
         .setDescription(
           'Este é um canal **anti-raid**.\n\n' +
             'Qualquer mensagem enviada aqui faz a pessoa ser **expulsa automaticamente** do servidor.\n' +
-            'Contas de raid mandam spam em todos os canais e caem nesta armadilha. ⚡',
+            'Contas de raid mandam spam em todos os canais e caem nesta armadilha.',
         ),
     ],
   };
@@ -61,20 +61,20 @@ async function onMessage(message) {
     (cfg.staffRoleId && member.roles.cache.has(cfg.staffRoleId)) ||
     cfg.rankRoleIds.some((id) => member.roles.cache.has(id));
   if (isStaff) {
-    const warn = await message.channel.send(`⚠️ ${member}, você é da equipe e não foi expulso, mas não escreva aqui: este é o canal anti-raid.`).catch(() => null);
+    const warn = await message.channel.send(`${member}, você é da equipe e não foi expulso, mas não escreva aqui: este é o canal anti-raid.`).catch(() => null);
     if (warn) setTimeout(() => warn.delete().catch(() => {}), 8000);
     return;
   }
 
   if (!member.kickable) {
-    await log(guild, cfg, new EmbedBuilder().setColor(0xf0b232).setTitle('🚨 Anti-raid: não consegui expulsar')
+    await log(guild, cfg, new EmbedBuilder().setColor(0xf0b232).setTitle('Anti-raid: não consegui expulsar')
       .setDescription(`${member} (\`${member.id}\`) escreveu no canal anti-raid, mas o cargo dele é maior que o meu ou me falta a permissão **Expulsar membros**.`)
       .setTimestamp(), true);
     return;
   }
 
   await member
-    .send(`⛔ Você foi **expulso** do **${guild.name}** pelo sistema anti-raid, porque mandou mensagem no canal proibido.\nSe foi um engano, você pode entrar de novo e falar com a equipe.`)
+    .send(`Você foi **expulso** do **${guild.name}** pelo sistema anti-raid, porque mandou mensagem no canal proibido.\nSe foi um engano, você pode entrar de novo e falar com a equipe.`)
     .catch(() => {});
   try {
     await member.kick('Anti-raid: mensagem no canal proibido');
@@ -93,7 +93,7 @@ async function onMessage(message) {
 
   const embed = new EmbedBuilder()
     .setColor(raid ? 0xf23f43 : 0xe67e22)
-    .setTitle(raid ? `🚨 POSSÍVEL RAID — ${list.length} expulsões em 1 minuto` : '🚨 Anti-raid: membro expulso')
+    .setTitle(raid ? `POSSÍVEL RAID — ${list.length} expulsões em 1 minuto` : 'Anti-raid: membro expulso')
     .setDescription(`**${member.user.username}** (\`${member.id}\`) mandou mensagem no canal anti-raid e foi **expulso**.`)
     .addFields({ name: 'Mensagem', value: (message.content || '(sem texto: anexo/figurinha)').slice(0, 1000) })
     .setThumbnail(member.user.displayAvatarURL({ size: 128 }))

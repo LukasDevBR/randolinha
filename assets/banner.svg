@@ -62,9 +62,9 @@
 
   <!-- nome -->
   <text x="985" y="290" text-anchor="middle" font-family="Arial Black, Impact, Arial, sans-serif" font-weight="900"
-        font-size="148" letter-spacing="6" fill="none" stroke="#a855f7" stroke-width="10" opacity="0.6" filter="url(#glow)">RANDOLINHA</text>
+        font-size="148" letter-spacing="6" fill="none" stroke="#a855f7" stroke-width="10" opacity="0.6" filter="url(#glow)">SYNUX</text>
   <text x="985" y="290" text-anchor="middle" font-family="Arial Black, Impact, Arial, sans-serif" font-weight="900"
-        font-size="148" letter-spacing="6" fill="url(#neon)">RANDOLINHA</text>
+        font-size="148" letter-spacing="6" fill="url(#neon)">SYNUX</text>
 
   <!-- subtítulo -->
   <rect x="615" y="325" width="740" height="62" rx="31" fill="#0b0b14" stroke="url(#neon)" stroke-width="3" opacity="0.92"/>

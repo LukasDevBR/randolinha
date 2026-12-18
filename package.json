@@ -1,7 +1,7 @@
 {
-  "name": "randolinha",
+  "name": "synux",
   "version": "1.0.0",
-  "description": "Randolinha — bot do servidor Proibido Randolas (boas-vindas, formulário de entrada, tickets e painel web)",
+  "description": "Synux — bot do servidor Proibido Randolas (boas-vindas, formulário de entrada, tickets e painel web)",
   "main": "src/index.js",
   "private": true,
   "scripts": {

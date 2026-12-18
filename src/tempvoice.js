@@ -1,4 +1,4 @@
-// Calls temporárias: quem entra em "➕ Criar call" escolhe nome e limite (ou cria rápido) e ganha uma call
+// Calls temporárias: quem entra em "Criar call" escolhe nome e limite (ou cria rápido) e ganha uma call
 // só sua, que some quando esvazia. O dono pode mudar nome e limite e desconectar gente (opções do Discord).
 const {
   ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, MessageFlags, ModalBuilder,
@@ -36,8 +36,8 @@ async function dropPrompt(guildId, userId) {
 /** Motivo para não criar agora, ou null se pode. Não marca o cooldown. */
 function blocked(member) {
   const guild = member.guild;
-  if (Date.now() - (lastCreate.get(`${guild.id}:${member.id}`) || 0) < CREATE_COOLDOWN) return '⏳ Espere uns segundos antes de criar outra call.';
-  if (Object.keys(calls(guild.id)).filter((id) => guild.channels.cache.has(id)).length >= MAX_CALLS) return '🚫 O servidor já tem muitas calls abertas. Tente daqui a pouco.';
+  if (Date.now() - (lastCreate.get(`${guild.id}:${member.id}`) || 0) < CREATE_COOLDOWN) return 'Espere uns segundos antes de criar outra call.';
+  if (Object.keys(calls(guild.id)).filter((id) => guild.channels.cache.has(id)).length >= MAX_CALLS) return 'O servidor já tem muitas calls abertas. Tente daqui a pouco.';
   return null;
 }
 
@@ -53,7 +53,7 @@ async function create(member, hub, { name, userLimit = 0 } = {}) {
     .map((o) => ({ id: o.id, type: o.type, allow: o.allow, deny: o.deny }));
   overwrites.push({ id: member.id, type: OverwriteType.Member, allow: ownerPerms });
   const ch = await guild.channels.create({
-    name: `🔊 ${name || defaultName(member)}`.slice(0, 100),
+    name: `${name || defaultName(member)}`.slice(0, 100),
     type: ChannelType.GuildVoice,
     parent: hub.parentId || undefined,
     userLimit,
@@ -67,15 +67,15 @@ async function create(member, hub, { name, userLimit = 0 } = {}) {
   return ch;
 }
 
-/** Manda no chat da "➕ Criar call" os botões para a pessoa montar a call. */
+/** Manda no chat da "Criar call" os botões para a pessoa montar a call. */
 async function prompt(member, hub) {
   await dropPrompt(member.guild.id, member.id);
   const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId(`call:config:${member.id}`).setLabel('Escolher nome e limite').setEmoji('⚙️').setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId(`call:rapida:${member.id}`).setLabel('Criar rápido').setEmoji('⚡').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId(`call:config:${member.id}`).setLabel('Escolher nome e limite').setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId(`call:rapida:${member.id}`).setLabel('Criar rápido').setStyle(ButtonStyle.Secondary),
   );
   const msg = await hub.send({
-    content: `${member}, monta tua call! Escolhe o **nome** e **quantas pessoas** podem entrar, ou cria rápido com o padrão. 🔊`,
+    content: `${member}, monta tua call! Escolhe o **nome** e **quantas pessoas** podem entrar, ou cria rápido com o padrão.`,
     components: [row],
     allowedMentions: { users: [member.id] },
   }).catch(() => null);
@@ -91,7 +91,7 @@ async function onVoiceState(oldState, newState) {
   const hubId = getConfig(guild.id).createCallChannelId;
   const member = newState.member;
   if (!hubId || !member || member.user.bot) return;
-  // Saiu da "➕ Criar call" sem montar: some com os botões dela.
+  // Saiu da "Criar call" sem montar: some com os botões dela.
   if (oldState.channelId === hubId && newState.channelId !== hubId) return dropPrompt(guild.id, member.id);
   if (newState.channelId !== hubId || oldState.channelId === hubId) return;
 
@@ -99,16 +99,16 @@ async function onVoiceState(oldState, newState) {
   const own = Object.entries(calls(guild.id)).find(([id, owner]) => owner === member.id && guild.channels.cache.has(id));
   if (own) return member.voice.setChannel(own[0]).catch(() => {});
 
-  if (blocked(member)) return; // anti-spam / anti-raid: a pessoa fica esperando na "➕ Criar call"
+  if (blocked(member)) return; // anti-spam / anti-raid: a pessoa fica esperando na "Criar call"
   // Sem como mandar os botões (falta permissão no chat da call): cria direto com o padrão.
   if (!(await prompt(member, newState.channel))) await create(member, newState.channel);
 }
 
-/** Confere se o botão/formulário é da pessoa e se ela ainda está na "➕ Criar call". */
+/** Confere se o botão/formulário é da pessoa e se ela ainda está na "Criar call". */
 function check(interaction, ownerId) {
-  if (interaction.user.id !== ownerId) return '🚫 Esses botões são de outra pessoa. Entre na **➕ Criar call** para montar a sua.';
+  if (interaction.user.id !== ownerId) return 'Esses botões são de outra pessoa. Entre na **Criar call** para montar a sua.';
   const hubId = getConfig(interaction.guildId).createCallChannelId;
-  if (!hubId || interaction.member.voice?.channelId !== hubId) return '🔊 Entre na **➕ Criar call** primeiro e tente de novo.';
+  if (!hubId || interaction.member.voice?.channelId !== hubId) return 'Entre na **Criar call** primeiro e tente de novo.';
   return blocked(interaction.member);
 }
 
@@ -118,7 +118,7 @@ async function onButton(interaction) {
   if (problem) return interaction.reply(ephemeral(problem));
 
   if (action === 'config') {
-    const modal = new ModalBuilder().setCustomId(`call:criar:${ownerId}`).setTitle('🔊 Montar minha call').addComponents(
+    const modal = new ModalBuilder().setCustomId(`call:criar:${ownerId}`).setTitle('Montar minha call').addComponents(
       new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('nome').setLabel('Nome da call')
         .setStyle(TextInputStyle.Short).setMaxLength(90).setRequired(false).setPlaceholder(defaultName(interaction.member).slice(0, 100))),
       new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('limite').setLabel(`Quantas pessoas podem entrar? (1 a ${MAX_LIMIT})`)
@@ -147,14 +147,14 @@ async function onModal(interaction) {
   const problem = check(interaction, ownerId);
   if (problem) return interaction.reply(ephemeral(problem));
   const userLimit = parseLimit(interaction.fields.getTextInputValue('limite'));
-  if (userLimit === null) return interaction.reply(ephemeral(`🔢 O limite tem que ser um número de 1 a ${MAX_LIMIT} (ou vazio para sem limite).`));
+  if (userLimit === null) return interaction.reply(ephemeral(`O limite tem que ser um número de 1 a ${MAX_LIMIT} (ou vazio para sem limite).`));
   const name = interaction.fields.getTextInputValue('nome').replace(/\s+/g, ' ').trim();
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const ch = await create(interaction.member, interaction.member.voice.channel, { name, userLimit });
   await dropPrompt(interaction.guildId, ownerId);
   return interaction.editReply(ch
-    ? `✅ Call **${ch.name}** criada${userLimit ? ` (até ${userLimit} pessoas)` : ''}! Já te levei para lá.`
-    : '❌ Não consegui criar a call. Avise a equipe.');
+    ? `Call **${ch.name}** criada${userLimit ? ` (até ${userLimit} pessoas)` : ''}! Já te levei para lá.`
+    : 'Não consegui criar a call. Avise a equipe.');
 }
 
 /** Ao ligar: apaga as calls temporárias que ficaram vazias enquanto o bot estava desligado. */

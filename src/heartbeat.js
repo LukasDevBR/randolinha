@@ -1,6 +1,6 @@
 // Sinal de vida para o site: enquanto o bot está ligado, atualiza um Gist público a cada 2 minutos.
 // O site lê a hora do último sinal; sinal velho = bot offline. Precisa de GIST_TOKEN (só permissão de Gists) e GIST_ID no .env.
-const FILE = 'randolinha-status.json';
+const FILE = 'synux-status.json';
 const EVERY = 2 * 60 * 1000;
 
 async function send(body) {
@@ -9,7 +9,7 @@ async function send(body) {
     headers: {
       Authorization: `Bearer ${process.env.GIST_TOKEN}`,
       Accept: 'application/vnd.github+json',
-      'User-Agent': 'randolinha-bot',
+      'User-Agent': 'synux-bot',
     },
     body: JSON.stringify({ files: { [FILE]: { content: JSON.stringify(body, null, 2) } } }),
     signal: AbortSignal.timeout(10000),

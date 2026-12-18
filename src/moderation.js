@@ -14,7 +14,7 @@ function checkHierarchy(executor, target) {
   if (executor.id !== guild.ownerId && target.roles.highest.comparePositionTo(executor.roles.highest) >= 0) {
     return 'Você não pode usar isso em alguém com cargo igual ou maior que o seu.';
   }
-  if (!target.manageable) return 'O cargo do Randolinha está abaixo do cargo desse membro. Suba o cargo dele em Configurações > Cargos.';
+  if (!target.manageable) return 'O cargo do Synux está abaixo do cargo desse membro. Suba o cargo dele em Configurações > Cargos.';
   // Além da ordem do Discord, vale a escada do servidor: só se mexe em quem está ABAIXO de você nela.
   if (!isBoss(executor)) {
     const ladder = rankLadder(guild);
@@ -26,14 +26,14 @@ function checkHierarchy(executor, target) {
   return null;
 }
 
-/** Cargos que o Randolinha nunca distribui (evita que alguém vire admin pelo bot). */
+/** Cargos que o Synux nunca distribui (evita que alguém vire admin pelo bot). */
 function isDangerousRole(role) {
   if (!role) return false;
   return [PermissionFlagsBits.Administrator, PermissionFlagsBits.ManageGuild, PermissionFlagsBits.ManageRoles, PermissionFlagsBits.ManageWebhooks].some((p) => role.permissions.has(p));
 }
 
 /**
- * Mais rígido: cargos que o Randolinha dá sozinho (Membro, 1.adv, 2.adv) não podem ter NENHUM poder de
+ * Mais rígido: cargos que o Synux dá sozinho (Membro, 1.adv, 2.adv) não podem ter NENHUM poder de
  * moderação. Assim, mesmo com a configuração mexida, aprovar um formulário nunca dá poder a ninguém.
  */
 const PRIVILEGED = ['Administrator', 'ManageGuild', 'ManageRoles', 'ManageWebhooks', 'ManageChannels', 'ManageMessages',
@@ -80,7 +80,7 @@ async function changeRank(executor, target, direction, reason) {
 
   const newRoleId = next >= 0 ? ladder[next] : null;
   if (newRoleId && isDangerousRole(guild.roles.cache.get(newRoleId))) {
-    return { ok: false, message: `🚫 <@&${newRoleId}> tem permissões de administração. Por segurança, o Randolinha não dá esse cargo.` };
+    return { ok: false, message: `<@&${newRoleId}> tem permissões de administração. Por segurança, o Synux não dá esse cargo.` };
   }
   if (newRoleId && executor.id !== guild.ownerId && guild.roles.cache.get(newRoleId).comparePositionTo(executor.roles.highest) >= 0) {
     return { ok: false, message: `Você não pode dar o cargo <@&${newRoleId}>, ele é igual ou maior que o seu.` };
@@ -100,7 +100,7 @@ async function changeRank(executor, target, direction, reason) {
   const up = direction > 0;
   const embed = new EmbedBuilder()
     .setColor(up ? 0x23a55a : 0xf23f43)
-    .setTitle(up ? '📈 Membro upado!' : '📉 Membro rebaixado')
+    .setTitle(up ? 'Membro upado!' : 'Membro rebaixado')
     .setDescription(
       `${target} ${up ? 'subiu' : 'desceu'} de ${cur >= 0 ? `<@&${ladder[cur]}>` : '**sem cargo**'} para ${newRoleId ? `<@&${newRoleId}>` : '**sem cargo**'}.`,
     )
@@ -113,11 +113,11 @@ async function changeRank(executor, target, direction, reason) {
   const newName = newRoleId ? guild.roles.cache.get(newRoleId).name : 'sem cargo';
   await target
     .send(up
-      ? `📈 Parabéns! Você foi **upado** para **${newName}** no **${guild.name}**.${reason ? `\nMotivo: ${reason}` : ''}`
-      : `📉 Você foi **rebaixado** para **${newName}** no **${guild.name}**.${reason ? `\nMotivo: ${reason}` : ''}`)
+      ? `Parabéns! Você foi **upado** para **${newName}** no **${guild.name}**.${reason ? `\nMotivo: ${reason}` : ''}`
+      : `Você foi **rebaixado** para **${newName}** no **${guild.name}**.${reason ? `\nMotivo: ${reason}` : ''}`)
     .catch(() => {});
 
-  return { ok: true, message: `✅ ${target} agora está em ${newRoleId ? `<@&${newRoleId}>` : '**sem cargo de nível**'}.` };
+  return { ok: true, message: `${target} agora está em ${newRoleId ? `<@&${newRoleId}>` : '**sem cargo de nível**'}.` };
 }
 
 function activeWarnings(guildId, userId) {
@@ -159,7 +159,7 @@ async function warn(executor, target, reason) {
 
   const embed = new EmbedBuilder()
     .setColor(banned ? 0xf23f43 : 0xf0b232)
-    .setTitle(`⚠️ ${ordinal(count)} advertência${banned ? ' — BANIDO' : ''}`)
+    .setTitle(`${ordinal(count)} advertência${banned ? ' — BANIDO' : ''}`)
     .setDescription(`${target} recebeu uma advertência (**${count}/${cfg.maxWarnings}**).`)
     .addFields({ name: 'Motivo', value: reason.slice(0, 1024) }, { name: 'Responsável', value: `${executor}`, inline: true })
     .setThumbnail(target.user.displayAvatarURL({ size: 128 }))
@@ -169,18 +169,18 @@ async function warn(executor, target, reason) {
   if (!banned) {
     await syncWarnRoles(target);
     await target
-      .send(`⚠️ Você recebeu sua **${ordinal(count)} advertência** no **${guild.name}** (${count}/${cfg.maxWarnings}).\n**Motivo:** ${reason}\nNa ${ordinal(cfg.maxWarnings)} advertência você será **banido** do servidor.`)
+      .send(`Você recebeu sua **${ordinal(count)} advertência** no **${guild.name}** (${count}/${cfg.maxWarnings}).\n**Motivo:** ${reason}\nNa ${ordinal(cfg.maxWarnings)} advertência você será **banido** do servidor.`)
       .catch(() => {});
-    return { ok: true, message: `⚠️ ${target} recebeu a ${ordinal(count)} advertência (${count}/${cfg.maxWarnings}).` };
+    return { ok: true, message: `${target} recebeu a ${ordinal(count)} advertência (${count}/${cfg.maxWarnings}).` };
   }
 
   // 3ª advertência: banimento. Confere antes se dá para banir, para não avisar "você foi banido" à toa.
   if (!target.bannable) {
-    return { ok: false, message: `⚠️ ${target} chegou a ${count} advertências, mas não consigo banir (cargo dele é maior que o meu ou me falta a permissão Banir membros). Bana manualmente.` };
+    return { ok: false, message: `${target} chegou a ${count} advertências, mas não consigo banir (cargo dele é maior que o meu ou me falta a permissão Banir membros). Bana manualmente.` };
   }
   const history = activeWarnings(target.guild.id, target.id).map((w, i) => `${i + 1}. ${w.reason}`).join('\n');
   await target
-    .send(`⛔ Você recebeu a **${ordinal(count)} advertência** e foi **banido** do **${guild.name}**.\n**Advertências:**\n${history}`)
+    .send(`Você recebeu a **${ordinal(count)} advertência** e foi **banido** do **${guild.name}**.\n**Advertências:**\n${history}`)
     .catch(() => {});
   try {
     await guild.members.ban(target.id, { reason: `${ordinal(count)} advertência (por ${executor.user.username}): ${reason}`.slice(0, 512) });
@@ -188,7 +188,7 @@ async function warn(executor, target, reason) {
     return { ok: false, message: `${target} chegou a ${count} advertências, mas não consegui banir: ${e.message}` };
   }
   pendingBanInfo.set(`${guild.id}:${target.id}`, { executor: executor.id, history });
-  return { ok: true, message: `⛔ ${target.user.username} chegou a ${count} advertências e foi **banido**.` };
+  return { ok: true, message: `${target.user.username} chegou a ${count} advertências e foi **banido**.` };
 }
 
 async function removeWarning(executor, target) {
@@ -205,10 +205,10 @@ async function removeWarning(executor, target) {
   const left = list.length - 1;
   await log(target.guild, getConfig(target.guild.id).warnLogChannelId, new EmbedBuilder()
     .setColor(0x5865f2)
-    .setTitle('♻️ Advertência removida')
+    .setTitle('Advertência removida')
     .setDescription(`${executor} removeu uma advertência de ${target}. Agora: **${left}/${getConfig(target.guild.id).maxWarnings}**.`)
     .setTimestamp());
-  return { ok: true, message: `♻️ Advertência removida. ${target} agora tem ${left}/${getConfig(target.guild.id).maxWarnings}.` };
+  return { ok: true, message: `Advertência removida. ${target} agora tem ${left}/${getConfig(target.guild.id).maxWarnings}.` };
 }
 
 function warningsSummary(guildId, user) {
@@ -222,11 +222,11 @@ function warningsSummary(guildId, user) {
     .setThumbnail(user.displayAvatarURL({ size: 128 }));
   for (const w of all.slice(-10)) {
     embed.addFields({
-      name: `${w.active ? '⚠️' : '♻️'} #${w.id} • ${new Date(w.at).toLocaleDateString('pt-BR')}${w.active ? '' : ' (removida)'}`,
+      name: `${w.active ? '' : ''} #${w.id} • ${new Date(w.at).toLocaleDateString('pt-BR')}${w.active ? '' : ' (removida)'}`,
       value: `${w.reason.slice(0, 900)}\nPor: ${w.by.name}`,
     });
   }
-  if (!all.length) embed.addFields({ name: 'Ficha limpa', value: 'Nenhuma advertência. ✨' });
+  if (!all.length) embed.addFields({ name: 'Ficha limpa', value: 'Nenhuma advertência.' });
   return embed;
 }
 
@@ -256,7 +256,7 @@ async function onBan(ban) {
 
   const embed = new EmbedBuilder()
     .setColor(0x2b2d31)
-    .setTitle('🔨 Membro banido')
+    .setTitle('Membro banido')
     .setDescription(`**${ban.user.username}** (\`${ban.user.id}\`) foi banido do ${ban.guild.name}.`)
     .addFields({ name: 'Motivo', value: (reason || 'não informado').slice(0, 1024) })
     .setThumbnail(ban.user.displayAvatarURL({ size: 128 }))

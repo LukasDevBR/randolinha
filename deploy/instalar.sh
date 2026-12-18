@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Instala ou atualiza o Randolinha num Debian/Ubuntu (container LXC ou VM do Proxmox).
+# Instala ou atualiza o Synux num Debian/Ubuntu (container LXC ou VM do Proxmox).
 # Uso (como root, dentro da pasta extraída):  bash deploy/instalar.sh
 set -euo pipefail
 
-APP=/opt/randolinha
+APP=/opt/synux
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 
 if [ "$(id -u)" -ne 0 ]; then echo "Rode como root."; exit 1; fi
@@ -17,8 +17,8 @@ if [ "$NODE_MAJOR" -lt 18 ]; then
 fi
 echo "    Node $(node -v)"
 
-echo "==> Criando o usuário do sistema 'randolinha' (sem login)"
-id randolinha >/dev/null 2>&1 || useradd --system --home "$APP" --shell /usr/sbin/nologin randolinha
+echo "==> Criando o usuário do sistema 'synux' (sem login)"
+id synux >/dev/null 2>&1 || useradd --system --home "$APP" --shell /usr/sbin/nologin synux
 
 echo "==> Copiando os arquivos para $APP"
 mkdir -p "$APP/data"
@@ -28,26 +28,26 @@ cp -r "$SRC/src" "$SRC/package.json" "$SRC/package-lock.json" "$APP/"
 [ -f "$APP/.env" ] || cp "$SRC/.env" "$APP/.env"
 [ -f "$APP/data/db.json" ] || { [ -f "$SRC/data/db.json" ] && cp "$SRC/data/db.json" "$APP/data/db.json"; } || true
 
-chown -R randolinha:randolinha "$APP"
+chown -R synux:synux "$APP"
 chmod 600 "$APP/.env"
 chmod 700 "$APP/data"
 
 echo "==> Instalando dependências"
 cd "$APP"
-sudo -u randolinha npm ci --omit=dev --no-audit --no-fund --loglevel=error 2>/dev/null \
-  || runuser -u randolinha -- npm ci --omit=dev --no-audit --no-fund --loglevel=error
+sudo -u synux npm ci --omit=dev --no-audit --no-fund --loglevel=error 2>/dev/null \
+  || runuser -u synux -- npm ci --omit=dev --no-audit --no-fund --loglevel=error
 
 echo "==> Configurando o serviço (liga sozinho com o servidor)"
-cp "$SRC/deploy/randolinha.service" /etc/systemd/system/randolinha.service
+cp "$SRC/deploy/synux.service" /etc/systemd/system/synux.service
 systemctl daemon-reload
-systemctl enable randolinha >/dev/null
-systemctl restart randolinha
+systemctl enable synux >/dev/null
+systemctl restart synux
 sleep 5
-systemctl --no-pager --lines=8 status randolinha || true
+systemctl --no-pager --lines=8 status synux || true
 
 IP="$(hostname -I | awk '{print $1}')"
 echo
-echo "Pronto! O Randolinha está rodando. ⚡"
+echo "Pronto! O Synux está rodando."
 echo "Painel web (na sua rede): http://$IP:8080"
-echo "Ver o log:     journalctl -u randolinha -f"
-echo "Reiniciar:     systemctl restart randolinha"
+echo "Ver o log:     journalctl -u synux -f"
+echo "Reiniciar:     systemctl restart synux"

@@ -13,7 +13,7 @@ const forms = require('./forms');
 const tickets = require('./tickets');
 const points = require('./points');
 
-const COOKIE = 'randolinha_sessao';
+const COOKIE = 'synux_sessao';
 const SESSION_MS = 12 * 60 * 60 * 1000;
 
 const esc = (v) =>
@@ -124,8 +124,8 @@ function startPanel(client) {
     const cfg = getConfig();
     const missing = CONFIG_KEYS.filter((k) => !cfg[k]);
     res.send(layout('Início', '/', req, `
-      <h1>Olá! Este é o painel do ${esc(BOT_NAME)} ⚡</h1>
-      <p class="muted">${client.isReady() ? `🟢 Bot online como <b>${esc(client.user.tag)}</b>` : '🔴 Bot desconectado'}
+      <h1>Olá! Este é o painel do ${esc(BOT_NAME)}</h1>
+      <p class="muted">${client.isReady() ? `Bot online como <b>${esc(client.user.tag)}</b>` : 'Bot desconectado'}
         ${g ? ` • Servidor <b>${esc(g.name)}</b> • ${g.memberCount} membros` : ''}</p>
       <div class="stats">
         <a class="stat" href="/formularios?status=pendente"><span>${stats.pendente}</span>Formulários pendentes</a>
@@ -133,7 +133,7 @@ function startPanel(client) {
         <a class="stat red" href="/formularios?status=recusado"><span>${stats.recusado}</span>Recusados</a>
         <a class="stat blurple" href="/tickets"><span>${stats.tickets}</span>Tickets abertos</a>
       </div>
-      ${missing.length ? `<div class="card warn"><b>⚠️ Configuração incompleta.</b> Falta definir: ${missing.map((k) => esc(LABELS[k])).join(', ')}. <a href="/config">Configurar agora</a></div>` : ''}
+      ${missing.length ? `<div class="card warn"><b>Configuração incompleta.</b> Falta definir: ${missing.map((k) => esc(LABELS[k])).join(', ')}. <a href="/config">Configurar agora</a></div>` : ''}
     `));
   });
 
@@ -167,7 +167,7 @@ function startPanel(client) {
     const row = (t) => {
       const cat = tickets.CATEGORIES[t.category];
       return `<tr>
-        <td>#${t.id}</td><td>${esc(cat ? `${cat.emoji} ${cat.label}` : t.category)}</td><td>${esc(t.username)}</td><td>${esc(t.claimedBy?.name || "—")}</td>
+        <td>#${t.id}</td><td>${esc(cat ? cat.label : t.category)}</td><td>${esc(t.username)}</td><td>${esc(t.claimedBy?.name || "—")}</td>
         <td><span class="badge ${t.status === 'aberto' ? 'b-open' : 'b-closed'}">${esc(t.status)}</span></td>
         <td>${fmtDate(t.createdAt)}</td>
         <td class="actions">
@@ -186,7 +186,7 @@ function startPanel(client) {
     if (!t) return back(res, '/tickets', 'Ticket não encontrado.', false);
     const msgs = (t.transcript || []).map((m) => `
       <div class="msg"><div class="msg-head"><b class="${m.bot ? 'botname' : ''}">${esc(m.author)}</b> <span class="muted">${fmtDate(m.at)}</span></div>
-      <div class="msg-body">${esc(m.content).replace(/\n/g, '<br>')}${m.attachments.map((u) => `<br><a href="${esc(u)}" target="_blank" rel="noopener">📎 anexo</a>`).join('')}</div></div>`).join('');
+      <div class="msg-body">${esc(m.content).replace(/\n/g, '<br>')}${m.attachments.map((u) => `<br><a href="${esc(u)}" target="_blank" rel="noopener">anexo</a>`).join('')}</div></div>`).join('');
     res.send(layout(`Ticket #${t.id}`, '/tickets', req, `
       <p><a href="/tickets">← Voltar</a></p>
       <h1>Ticket #${t.id} — ${esc(tickets.CATEGORIES[t.category]?.label || t.category)}</h1>
@@ -216,7 +216,7 @@ function startPanel(client) {
     const rows = list.map((t, i) => {
       const pct = Math.min(100, Math.round((t.total / cfg.weeklyGoal) * 100));
       return `<tr><td>${i + 1}</td><td>${esc(t.username)}</td><td><b>${t.total}</b></td><td>${t.tickets}</td>
-        <td><div class="bar"><div style="width:${pct}%"></div></div>${t.total >= cfg.weeklyGoal ? ' 🎯' : ''}</td></tr>`;
+        <td><div class="bar"><div style="width:${pct}%"></div></div>${t.total >= cfg.weeklyGoal ? '' : ''}</td></tr>`;
     }).join('');
     const history = homeRows('points').filter((p) => p.week === week).slice().reverse().slice(0, 50)
       .map((p) => `<tr><td>${fmtDate(p.at)}</td><td>${esc(p.username)}</td><td>${p.amount > 0 ? '+' : ''}${p.amount}</td><td>${esc(p.reason)}</td></tr>`).join('');
@@ -258,7 +258,7 @@ function startPanel(client) {
           ${select('formChannelId', textChannels, '# ')}
           ${select('reviewChannelId', textChannels, '# ')}
           ${select('ticketPanelChannelId', textChannels, '# ')}
-          ${select('ticketCategoryId', categories, '📁 ')}
+          ${select('ticketCategoryId', categories, '')}
         </div></div>
         <div class="card"><h2>Cargos e regras</h2><div class="grid">
           ${select('memberRoleId', roles, '@')}
@@ -284,19 +284,19 @@ function startPanel(client) {
         </div>
         <div class="card"><h2>Mensagens</h2>
           <p class="muted">Variáveis: <code>{usuario}</code> menção • <code>{nome}</code> • <code>{servidor}</code> • <code>{membros}</code> • <code>{canal_formulario}</code> • <code>{motivo}</code> (recusa) • <code>{idade_minima}</code>. Deixe vazio para voltar ao texto padrão.</p>
-          ${textarea('welcome', '👋 Boas-vindas (canal de boas-vindas)')}
-          ${textarea('goodbye', '😢 Volte sempre (canal de saída)')}
-          ${textarea('approved', '✅ Aprovado (mensagem privada)')}
-          ${textarea('rejected', '❌ Recusado (mensagem privada)')}
-          ${textarea('underage', '🔞 Idade abaixo do mínimo (mensagem privada)')}
+          ${textarea('welcome', 'Boas-vindas (canal de boas-vindas)')}
+          ${textarea('goodbye', 'Volte sempre (canal de saída)')}
+          ${textarea('approved', 'Aprovado (mensagem privada)')}
+          ${textarea('rejected', 'Recusado (mensagem privada)')}
+          ${textarea('underage', 'Idade abaixo do mínimo (mensagem privada)')}
         </div>
         <button class="btn">Salvar configurações</button>
       </form>
       <div class="card"><h2>Publicar painéis no Discord</h2>
         <p class="muted">Envia a mensagem com o botão do formulário / o menu de tickets nos canais escolhidos acima.</p>
         <div class="row">
-          <form method="post" action="/config/publicar/formulario"><button class="btn secondary">📝 Publicar formulário</button></form>
-          <form method="post" action="/config/publicar/tickets"><button class="btn secondary">🎫 Publicar tickets</button></form>
+          <form method="post" action="/config/publicar/formulario"><button class="btn secondary">Publicar formulário</button></form>
+          <form method="post" action="/config/publicar/tickets"><button class="btn secondary">Publicar tickets</button></form>
         </div>
       </div>
     `));
@@ -317,14 +317,14 @@ function startPanel(client) {
     const { isPrivilegedRole } = require('./moderation');
     for (const key of ['memberRoleId', 'warn1RoleId', 'warn2RoleId']) {
       if (saved[key] && isPrivilegedRole(g?.roles.cache.get(saved[key]))) {
-        return back(res, '/config', `🚫 "${LABELS[key]}" tem permissões de moderação/administração. O bot dá esse cargo automaticamente, então escolha um cargo comum.`, false);
+        return back(res, '/config', `"${LABELS[key]}" tem permissões de moderação/administração. O bot dá esse cargo automaticamente, então escolha um cargo comum.`, false);
       }
     }
     if (saved.raidTrapChannelId) {
       const used = CONFIG_KEYS.filter((k) => k !== 'raidTrapChannelId').map((k) => saved[k])
         .concat(saved.generalChannelId, saved.commandsChannelId, Object.keys(saved.autoReact || {}), g?.systemChannelId, g?.rulesChannelId);
       if (used.includes(saved.raidTrapChannelId)) {
-        return back(res, '/config', '🚫 O canal anti-raid expulsa quem escreve nele: ele precisa ser um canal só dele, que ninguém usa.', false);
+        return back(res, '/config', 'O canal anti-raid expulsa quem escreve nele: ele precisa ser um canal só dele, que ninguém usa.', false);
       }
     }
     saved.texts = {};
@@ -387,12 +387,12 @@ function formCard(f, status) {
   const field = (label, value) => `<div class="field"><div class="label">${label}</div><div>${esc(value).replace(/\n/g, '<br>')}</div></div>`;
   const review = f.status === 'pendente'
     ? `<div class="row">
-        <form method="post" action="/formularios/${f.id}/aprovar"><input type="hidden" name="voltar" value="${esc(status)}"><button class="btn success">✅ Aprovar</button></form>
+        <form method="post" action="/formularios/${f.id}/aprovar"><input type="hidden" name="voltar" value="${esc(status)}"><button class="btn success">Aprovar</button></form>
         <form method="post" action="/formularios/${f.id}/recusar" class="row grow"><input type="hidden" name="voltar" value="${esc(status)}">
-          <input name="motivo" placeholder="Motivo da recusa (opcional, vai na mensagem privada)" maxlength="500"><button class="btn danger">❌ Recusar</button></form>
+          <input name="motivo" placeholder="Motivo da recusa (opcional, vai na mensagem privada)" maxlength="500"><button class="btn danger">Recusar</button></form>
       </div>`
     : `<p class="muted">${esc(st.label)} por <b>${esc(f.reviewedBy?.name || '—')}</b> em ${fmtDate(f.reviewedAt)}${f.reason ? ` • Motivo: ${esc(f.reason)}` : ''}</p>
-       ${(f.notes || []).map((n) => `<p class="note">⚠️ ${esc(n)}</p>`).join('')}`;
+       ${(f.notes || []).map((n) => `<p class="note">${esc(n)}</p>`).join('')}`;
   return `<div class="card form-card" style="border-left-color:#${st.color.toString(16).padStart(6, '0')}">
     <div class="form-head">
       ${f.avatarUrl ? `<img src="${esc(f.avatarUrl)}" alt="">` : ''}
@@ -419,11 +419,11 @@ function layout(title, active, req, body) {
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>${esc(title)} • ${BOT_NAME}</title><style>${CSS}</style></head><body>
   <nav><div class="brand"><div class="logo">R</div><div><b>${BOT_NAME}</b><small>${SERVER_NAME}</small></div></div>
-    ${link('/', '🏠 Início')}
-    ${link('/formularios', '📋 Formulários', pending ? ` <span class="pill">${pending}</span>` : '')}
-    ${link('/tickets', '🎫 Tickets')}
-    ${link('/pontos', '⭐ Pontos')}
-    ${link('/config', '⚙️ Configurações')}
+    ${link('/', 'Início')}
+    ${link('/formularios', 'Formulários', pending ? ` <span class="pill">${pending}</span>` : '')}
+    ${link('/tickets', 'Tickets')}
+    ${link('/pontos', 'Pontos')}
+    ${link('/config', 'Configurações')}
     <form method="post" action="/logout"><button class="link">Sair</button></form>
   </nav>
   <main>${flash(req)}${body}</main></body></html>`;

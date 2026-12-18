@@ -13,27 +13,27 @@ const db = require('./db');
 const { getConfig } = require('./config');
 
 const CATEGORIES = {
-  ajuda: { label: 'Ajuda', emoji: '🆘', description: 'Dúvidas, problemas e suporte' },
-  compras: { label: 'Compras', emoji: '🛒', description: 'Compras, pagamentos e pedidos' },
-  outros: { label: 'Outros', emoji: '📩', description: 'Qualquer outro assunto' },
+  ajuda: { label: 'Ajuda', description: 'Dúvidas, problemas e suporte' },
+  compras: { label: 'Compras', description: 'Compras, pagamentos e pedidos' },
+  outros: { label: 'Outros', description: 'Qualquer outro assunto' },
 };
 
 function ticketPanelMessage(guild) {
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
-    .setTitle(`🎫 Central de atendimento — ${guild.name}`.slice(0, 256))
+    .setTitle(`Central de atendimento — ${guild.name}`.slice(0, 256))
     .setDescription(
       [
         'Precisa falar com a equipe? Escolha o assunto no menu abaixo e um canal privado será aberto só para você e a equipe.',
         '',
-        ...Object.values(CATEGORIES).map((c) => `${c.emoji} **${c.label}** — ${c.description}`),
+        ...Object.values(CATEGORIES).map((c) => `**${c.label}** — ${c.description}`),
       ].join('\n'),
     )
-    .setFooter({ text: `Randolinha • ${guild.name}`.slice(0, 2048) });
+    .setFooter({ text: `Synux • ${guild.name}`.slice(0, 2048) });
   const menu = new StringSelectMenuBuilder()
     .setCustomId('ticket:open')
     .setPlaceholder('Selecione o assunto do ticket')
-    .addOptions(Object.entries(CATEGORIES).map(([value, c]) => ({ value, label: c.label, emoji: c.emoji, description: c.description })));
+    .addOptions(Object.entries(CATEGORIES).map(([value, c]) => ({ value, label: c.label, description: c.description })));
   return { embeds: [embed], components: [new ActionRowBuilder().addComponents(menu)] };
 }
 
@@ -80,7 +80,7 @@ async function openTicket(interaction, category) {
     });
   } catch (err) {
     console.error('[ticket] Erro ao criar canal:', err);
-    return interaction.editReply('❌ Não consegui criar o ticket. Avise a equipe (o bot precisa da permissão **Gerenciar Canais**).');
+    return interaction.editReply('Não consegui criar o ticket. Avise a equipe (o bot precisa da permissão **Gerenciar Canais**).');
   }
 
   const ticket = {
@@ -98,7 +98,7 @@ async function openTicket(interaction, category) {
 
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
-    .setTitle(`${cat.emoji} Ticket #${id} — ${cat.label}`)
+    .setTitle(`Ticket #${id} — ${cat.label}`)
     .setDescription(
       `Olá ${interaction.user}! Descreva com detalhes o que você precisa e aguarde: a equipe vai te atender aqui.\n\n` +
         'Quem da equipe clicar em **Reivindicar ticket** primeiro fica responsável pelo atendimento.',
@@ -110,7 +110,7 @@ async function openTicket(interaction, category) {
     allowedMentions: { users: [interaction.user.id], roles: cfg.staffRoleId ? [cfg.staffRoleId] : [] },
   });
 
-  return interaction.editReply(`✅ Ticket criado: ${channel}`);
+  return interaction.editReply(`Ticket criado: ${channel}`);
 }
 
 /** Cargo Dono = o nível mais alto da escada (Painel > Configurações > Níveis de cargo). Sempre vê os tickets. */
@@ -125,10 +125,10 @@ function ticketButtons(ticket) {
     new ButtonBuilder()
       .setCustomId(`ticket:claim:${ticket.id}`)
       .setLabel(claimed ? `Reivindicado por ${ticket.claimedBy.name}`.slice(0, 80) : 'Reivindicar ticket')
-      .setEmoji('🙋')
+      
       .setStyle(claimed ? ButtonStyle.Secondary : ButtonStyle.Success)
       .setDisabled(claimed),
-    new ButtonBuilder().setCustomId(`ticket:close:${ticket.id}`).setLabel('Encerrar ticket').setEmoji('🔒').setStyle(ButtonStyle.Danger),
+    new ButtonBuilder().setCustomId(`ticket:close:${ticket.id}`).setLabel('Encerrar ticket').setStyle(ButtonStyle.Danger),
   );
 }
 
@@ -157,9 +157,9 @@ async function claimTicket(interaction, ticketId) {
     const who = roles.length
       ? `Só administradores e quem tem um destes cargos podem reivindicar tickets: ${roles.join(', ')}.`
       : 'Só administradores podem reivindicar tickets aqui. Para liberar a equipe, um administrador usa `/configurar cargos equipe`.';
-    return interaction.reply({ content: `🚫 ${who}`, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+    return interaction.reply({ content: `${who}`, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
   }
-  if (ticket.userId === interaction.user.id) return interaction.reply({ content: '🚫 Você não pode reivindicar o seu próprio ticket.', flags: MessageFlags.Ephemeral });
+  if (ticket.userId === interaction.user.id) return interaction.reply({ content: 'Você não pode reivindicar o seu próprio ticket.', flags: MessageFlags.Ephemeral });
 
   // Marca na hora (antes de qualquer espera): garante que só o primeiro clique vale.
   ticket.claimedBy = { id: interaction.user.id, name: interaction.user.username };
@@ -201,11 +201,11 @@ async function claimTicket(interaction, ticketId) {
     .catch((e) => console.error('[ticket] Não consegui ajustar permissões do ticket:', e.message));
 
   await interaction.message.edit({ components: [ticketButtons(ticket)] }).catch(() => {});
-  await channel.send(`🙋 ${interaction.user} reivindicou este ticket e vai te atender, <@${ticket.userId}>!`).catch(() => {});
+  await channel.send(`${interaction.user} reivindicou este ticket e vai te atender, <@${ticket.userId}>!`).catch(() => {});
 
   const total = points.userWeekTotal(interaction.guildId, interaction.user.id);
   const pts = gained ? `**+${gained} pontos**` : '**sem pontos** (você já pontuou com um ticket dessa pessoa nas últimas 12 h)';
-  return interaction.editReply(`✅ Ticket reivindicado! ${pts} • Semana: **${total}/${cfg.weeklyGoal}** ${points.progressBar(total, cfg.weeklyGoal)}`);
+  return interaction.editReply(`Ticket reivindicado! ${pts} • Semana: **${total}/${cfg.weeklyGoal}** ${points.progressBar(total, cfg.weeklyGoal)}`);
 }
 
 /** Pode encerrar: equipe/admin ou quem reivindicou. */
@@ -250,13 +250,13 @@ async function closeTicket(client, ticketId, closer, guildId) {
   if (channel) {
     ticket.transcript = await collectTranscript(channel);
     db.save();
-    await channel.send(`🔒 Ticket encerrado por **${closer.name}**. Este canal será apagado em 5 segundos.`).catch(() => {});
+    await channel.send(`Ticket encerrado por **${closer.name}**. Este canal será apagado em 5 segundos.`).catch(() => {});
     setTimeout(() => channel.delete(`Ticket #${ticket.id} encerrado`).catch(() => {}), 5000);
   }
 
   const user = await client.users.fetch(ticket.userId).catch(() => null);
   await user
-    ?.send(`🔒 Seu ticket #${ticket.id} (${CATEGORIES[ticket.category]?.label || ticket.category}) no **${channel?.guild?.name || 'servidor'}** foi encerrado pela equipe. Obrigado pelo contato!`)
+    ?.send(`Seu ticket #${ticket.id} (${CATEGORIES[ticket.category]?.label || ticket.category}) no **${channel?.guild?.name || 'servidor'}** foi encerrado pela equipe. Obrigado pelo contato!`)
     .catch(() => {});
 
   return { ok: true, message: `Ticket #${ticket.id} encerrado.` };

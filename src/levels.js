@@ -1,5 +1,5 @@
 // Níveis por XP: ganha conversando (no máximo 1x por minuto) e ficando em call com mais gente.
-// Ao subir de nível avisa no chat e, nos níveis marcados, dá o cargo "⭐ Nível N" (fica só o mais alto).
+// Ao subir de nível avisa no chat e, nos níveis marcados, dá o cargo "Nível N" (fica só o mais alto).
 const { EmbedBuilder } = require('discord.js');
 const db = require('./db');
 const { getConfig } = require('./config');
@@ -43,7 +43,7 @@ async function levelUp(member, level, channel) {
   const target = member.guild.channels.cache.get(cfg.levelUpChannelId) || channel || member.guild.channels.cache.get(cfg.generalChannelId);
   if (!target?.permissionsFor(member.guild.members.me)?.has(['ViewChannel', 'SendMessages'])) return;
   await target.send({
-    content: `🎉 ${member} subiu para o **nível ${level}**!${gotRole ? ` Ganhou o cargo **${role.name}** ⚡` : ''}`,
+    content: `${member} subiu para o **nível ${level}**!${gotRole ? ` Ganhou o cargo **${role.name}**` : ''}`,
     allowedMentions: { users: [member.id] },
   }).catch(() => {});
 }
@@ -90,13 +90,13 @@ function profileEmbed(guild, user) {
   const filled = Math.floor(((u.xp - from) / (to - from)) * 10);
   const pos = ranked(guild.id).findIndex(([id]) => id === user.id) + 1;
   const minutes = u.voiceMin || 0;
-  return new EmbedBuilder().setColor(0x22d3ee).setTitle(`⚡ Perfil de ${user.displayName || user.username}`)
+  return new EmbedBuilder().setColor(0x22d3ee).setTitle(`Perfil de ${user.displayName || user.username}`)
     .setThumbnail(user.displayAvatarURL({ size: 256 }))
     .addFields(
       { name: 'Nível', value: `**${level}**`, inline: true },
       { name: 'XP', value: `${u.xp}`, inline: true },
       { name: 'Ranking', value: pos ? `#${pos}` : '—', inline: true },
-      { name: `Próximo nível: ${u.xp - from}/${to - from} XP`, value: '🟦'.repeat(filled) + '⬛'.repeat(10 - filled) },
+      { name: `Próximo nível: ${u.xp - from}/${to - from} XP`, value: '█'.repeat(filled) + '░'.repeat(10 - filled) },
       { name: 'Tempo em call', value: `${Math.floor(minutes / 60)}h ${minutes % 60}min`, inline: true },
     )
     .setFooter({ text: 'Call dá XP só com mais alguém nela • o tempo atualiza a cada minuto' });
@@ -104,10 +104,9 @@ function profileEmbed(guild, user) {
 
 function rankingEmbed(guild) {
   const top = ranked(guild.id).slice(0, 10);
-  const medal = ['🥇', '🥈', '🥉'];
-  const lines = top.map(([id, u], i) => `${medal[i] || `**${i + 1}.**`} <@${id}> — nível **${levelOf(u.xp)}** (${u.xp} XP)`);
-  return new EmbedBuilder().setColor(0x22d3ee).setTitle(`🏆 Ranking de XP • ${guild.name}`)
-    .setDescription(lines.join('\n') || 'Ninguém ganhou XP ainda. Bora conversar! ⚡')
+  const lines = top.map(([id, u], i) => `**${i + 1}.** <@${id}> — nível **${levelOf(u.xp)}** (${u.xp} XP)`);
+  return new EmbedBuilder().setColor(0x22d3ee).setTitle(`Ranking de XP • ${guild.name}`)
+    .setDescription(lines.join('\n') || 'Ninguém ganhou XP ainda. Bora conversar!')
     .setFooter({ text: 'XP vem de conversar no chat e de ficar em call com a galera' });
 }
 

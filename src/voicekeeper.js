@@ -1,4 +1,4 @@
-// Mantém o Randolinha 24/7 na call "⚡ Trabalhando" de cada servidor (criada pelo /setup).
+// Mantém o Synux 24/7 na call "Trabalhando" de cada servidor (criada pelo /setup).
 // O bot entra mudo e surdo: não ouve nem grava ninguém, só fica lá.
 // Se a biblioteca de voz não carregar (Node antigo, por exemplo), o bot segue funcionando sem a call.
 let voice = null;
