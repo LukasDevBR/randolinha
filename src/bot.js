@@ -31,6 +31,7 @@ const heartbeat = require('./heartbeat');
 const levels = require('./levels');
 const tempvoice = require('./tempvoice');
 const loja = require('./loja');
+const ajuda = require('./ajuda');
 const { runSetup, REQUIRED_PERMISSIONS, catalogStatus } = require('./setup');
 
 const client = new Client({
@@ -67,7 +68,7 @@ const textChannel = (o, name, desc) =>
   o.addChannelOption((c) => c.setName(name).setDescription(desc).addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement));
 
 const commands = [
-  new SlashCommandBuilder().setName('ajuda').setDescription('Lista os comandos do Synux'),
+  new SlashCommandBuilder().setName('ajuda').setDescription('Passo a passo de tudo o que o Synux faz'),
   new SlashCommandBuilder().setName('sobre').setDescription('Quem é o Synux, o que ele faz e quem o criou'),
   new SlashCommandBuilder()
     .setName('setup').setDescription('Cria automaticamente os canais e cargos do Synux neste servidor').setDefaultMemberPermissions(MANAGE)
@@ -160,8 +161,8 @@ const commands = [
     .addStringOption((o) => o.setName('motivo').setDescription('Motivo do ajuste').setRequired(true).setMaxLength(200)),
   new SlashCommandBuilder()
     .setName('loja').setDescription('Loja com Pix: produtos, estoque e vendas')
-    .addSubcommand((s) => s.setName('conectar').setDescription('Conecta a conta do Mercado Pago que recebe as vendas (administradores)'))
-    .addSubcommand((s) => s.setName('desconectar').setDescription('Desconecta a conta do Mercado Pago (administradores)'))
+    .addSubcommand((s) => s.setName('conectar').setDescription('Conecta a conta do Mercado Pago que recebe as vendas (só o dono do servidor)'))
+    .addSubcommand((s) => s.setName('desconectar').setDescription('Desconecta a conta do Mercado Pago (só o dono do servidor)'))
     .addSubcommand((s) => s.setName('produto-criar').setDescription('Cria um produto (equipe)')
       .addStringOption((o) => o.setName('nome').setDescription('Nome do produto').setRequired(true).setMaxLength(80))
       .addStringOption((o) => o.setName('preco').setDescription('Preço em reais, ex.: 15 ou 15,90').setRequired(true).setMaxLength(12))
@@ -368,6 +369,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
       if (wait) return interaction.reply(ephemeral(`Espere ${wait}s para abrir outro ticket.`));
       return await tickets.openTicket(interaction, interaction.values[0]);
     }
+    if (interaction.isStringSelectMenu() && interaction.customId === 'ajuda:topico') return await interaction.update(ajuda.topico(interaction.guild, interaction.values[0]));
     if (interaction.isStringSelectMenu() && interaction.customId === 'setup:escolher') return await createChosen(interaction, interaction.values);
     if (interaction.isModalSubmit()) return await onModal(interaction);
   } catch (err) {
@@ -387,7 +389,7 @@ async function onCommand(interaction) {
       return loja.comando(interaction, isStaff(interaction.member));
 
     case 'ajuda':
-      return interaction.reply({ embeds: [helpEmbed(guild)], flags: MessageFlags.Ephemeral });
+      return interaction.reply(ajuda.inicio(guild));
 
     case 'servidores': {
       if (!(await isBotOwner(interaction.user.id))) return interaction.reply(ephemeral('Só o criador do Synux pode usar este comando.'));
@@ -529,31 +531,6 @@ async function onCommand(interaction) {
       return interaction.reply(ephemeral(`${amount > 0 ? '+' : ''}${amount} pontos para ${user}. Total da semana: **${total}/${getConfig(guild.id).weeklyGoal}**.`));
     }
   }
-}
-
-function helpEmbed(guild) {
-  const cfg = getConfig(guild.id);
-  const ch = (id, name) => (id && guild.channels.cache.has(id) ? `<#${id}>` : `**#${name}**`);
-  return new EmbedBuilder()
-    .setColor(0x5865f2)
-    .setTitle(`Comandos do ${BOT_NAME}`)
-    .setDescription('Digite **/** no chat e escolha o comando na lista. Só você vê esta mensagem.')
-    .addFields(
-      { name: '━━━━ PARA TODO MUNDO ━━━━', value: '​' },
-      { name: 'Entrar no servidor', value: `Clique no botão do canal ${ch(cfg.formChannelId, 'entrada')} e preencha o formulário. A equipe aprova e você libera o chat, a mídia e as calls.` },
-      { name: 'Níveis', value: 'Conversar e ficar em call com a galera dá **XP**.\n`/perfil` mostra seu nível (ou o de alguém) • `/ranking-xp` mostra o top 10.\nNos níveis **5, 10, 20, 30 e 50** você ganha um cargo.' + (cfg.levelUpChannelId && guild.channels.cache.has(cfg.levelUpChannelId) ? ` Quem sobe de nível aparece no <#${cfg.levelUpChannelId}>.` : '') },
-      { name: 'Calls', value: 'Entre em **Criar call**, escolha o **nome** e **quantas pessoas** podem entrar (ou crie rápido) e ganhe uma call só sua. Ela some quando todo mundo sai.' },
-      { name: 'Precisa de ajuda?', value: `Abra um ticket no canal ${ch(cfg.ticketPanelChannelId, 'abrir-ticket')} que a equipe te atende.` },
-      { name: 'Outros', value: '`/ajuda` esta lista • `/sobre` quem sou eu, quem me criou e o meu site' + (cfg.memberCommandsChannelId && guild.channels.cache.has(cfg.memberCommandsChannelId) ? `\nUse os comandos no <#${cfg.memberCommandsChannelId}>.` : '') },
-      { name: '━━━━ EQUIPE ━━━━', value: '​' },
-      { name: 'Moderação', value: '`/adv` dá advertência (a 3ª = ban) • `/tirar-adv` • `/advertencias`\n`/castigo` deixa sem falar • `/limpar` apaga mensagens\n`/upar` • `/rebaixar` sobem ou descem o cargo' },
-      { name: 'Tickets e pontos', value: 'Botão **Reivindicar** no ticket (+pontos): administradores, equipe e cargos dos níveis • `/fechar-ticket`\n`/pontos` • `/ranking-pontos` • `/ajustar-pontos` (admins). Os pontos zeram toda segunda 00:00.' },
-      { name: '━━━━ ADMINISTRAÇÃO ━━━━', value: '​' },
-      { name: 'Montar o servidor', value: '`/setup` cria e **atualiza** tudo sozinho.\n`/setup modo: Escolher canais` cria só os canais que você marcar.\n`/setup modo: Apagar TODOS` apaga os canais e monta do zero (só o dono).' },
-      { name: 'Ajustes', value: '`/configurar ver | canais | cargos | niveis | regras | reacoes | texto`\n`/painel-formulario` • `/painel-tickets`' },
-      { name: 'Proteções', value: 'Quem escrever no canal anti-raid é **expulso na hora**. Reações automáticas em fotos, vídeos e memes (`/configurar reacoes`).' },
-      ...(loja.ativa() ? [{ name: 'Loja com Pix', value: '`/loja conectar` (só o dono do servidor) liga o seu Mercado Pago (o dinheiro cai direto na sua conta).\n`/loja produto-criar` • `/loja estoque` (um item por linha) • `/loja painel` publica a loja\n`/loja produtos` • `/loja canal-vendas` • `/loja produto-remover`\nCada compra abre um ticket de Compras: o bot gera o Pix com QR Code, confere o pagamento e entrega sozinho, e a equipe atende ali se precisar. O `/setup` cria a categoria **Loja online**: #comprar e #vendas-concluídas, onde cada venda aparece com a nota de 0 a 5 do cliente.' }] : []),
-    );
 }
 
 async function onConfigure(interaction) {
