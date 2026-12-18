@@ -70,6 +70,8 @@ function getConfig(guildId) {
   cfg.updatesChannelId = saved.updatesChannelId || ''; // #novidades(avisos de atualização do bot)
   cfg.levelUpChannelId = saved.levelUpChannelId || ''; // #subiu-de-nível(avisos de nível)
   cfg.createCallChannelId = saved.createCallChannelId || ''; // "Criar call" (calls temporárias)
+  cfg.lojaChannelId = saved.lojaChannelId || ''; // #comprar (painel da loja)
+  cfg.vendasChannelId = saved.vendasChannelId || ''; // #vendas-concluídas (vendas e avaliações)
   cfg.levelRoleIds = saved.levelRoleIds && typeof saved.levelRoleIds === 'object' ? { ...saved.levelRoleIds } : {}; // nível -> cargo
   // canalId -> lista de emojis das reações automáticas
   cfg.autoReact = {};

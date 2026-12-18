@@ -6,6 +6,7 @@ const { formPanelMessage } = require('./forms');
 const { ticketPanelMessage } = require('./tickets');
 const { trapWarningMessage } = require('./antiraid');
 const { LEVEL_ROLES } = require('./levels');
+const loja = require('./loja');
 
 /** Permissões que o Synux precisa (as mesmas do link de convite). */
 const REQUIRED_PERMISSIONS = [
@@ -126,6 +127,8 @@ const CATALOG = [
   { key: 'pointsChannelId', name: 'ranking-de-pontos', about: 'Ranking semanal da equipe', category: 'Moderação' },
   { key: 'createCallChannelId', name: 'Criar call', about: 'Cada um cria a própria call', category: 'Canais de Voz' },
   { key: 'botVoiceChannelId', name: 'Trabalhando', about: 'Call onde o Synux fica 24/7', category: 'Canais de Voz' },
+  { key: 'lojaChannelId', name: 'comprar', about: 'Loja: o cliente escolhe o produto e paga por Pix', category: 'Loja online' },
+  { key: 'vendasChannelId', name: 'vendas-concluídas', about: 'Cada venda concluída e a nota do cliente', category: 'Loja online' },
 ];
 
 /** Canais escolhidos que existem no catálogo, com os que eles precisam para funcionar. */
@@ -143,7 +146,8 @@ function catalogStatus(guild) {
   const cfg = getConfig(guild.id);
   const all = guild.channels.cache;
   const byName = (c) => all.some((ch) => ch.type === ChannelType.GuildText && norm(ch.name) === norm(c.name) && norm(all.get(ch.parentId)?.name || '') === norm(c.category));
-  return CATALOG.map((c) => ({ ...c, exists: c.key in cfg ? all.has(cfg[c.key]) : byName(c) }));
+  return CATALOG.filter((c) => c.category !== 'Loja online' || loja.ativa()) // sem a loja ligada, nem aparece na lista
+    .map((c) => ({ ...c, exists: c.key in cfg ? all.has(cfg[c.key]) : byName(c) }));
 }
 
 /**
@@ -336,12 +340,20 @@ async function runSetup(guild, { clean = false, only: chosen = null } = {}) {
   const botVoice = await pick('botVoiceChannelId', 'Trabalhando', V, [hidden, lookOnly(memberRole), lookOnly(staffRole), ow(me.id, [...new Set([...botOw.allow, ...VOICE])])], voiceCat,
     { configuredId: old.botVoiceChannelId, userLimit: 1 });
 
+  // 7b. Loja online: membros só veem e clicam (nem escrevem nem reagem); só existe se a loja estiver ligada no bot.
+  const lojaOn = loja.ativa();
+  const shopRead = [hidden, ow(memberRole, READ, [...NO_TALK, P.AddReactions]), ow(staffRole, READ, [...NO_TALK, P.AddReactions])];
+  const keepOld = (key) => (channels.has(old[key]) ? old[key] : '');
+  const lojaCat = lojaOn ? await category(['lojaChannelId', 'vendasChannelId'], 'Loja online', CAT, shopRead, null, { configuredId: parentOf(old.lojaChannelId) }) : '';
+  const lojaCh = lojaOn ? await pick('lojaChannelId', 'comprar', T, shopRead, lojaCat, { configuredId: old.lojaChannelId, topic: 'Clique em Comprar com Pix, escolha o produto e pague. A entrega é automática.' }) : keepOld('lojaChannelId');
+  const vendasCh = lojaOn ? await pick('vendasChannelId', 'vendas-concluídas', T, shopRead, lojaCat, { configuredId: old.vendasChannelId, topic: 'Cada venda concluída aparece aqui, com a nota que o cliente deu.' }) : keepOld('vendasChannelId');
+
   // 8. Anti-raid: canal aberto a todos de propósito (é uma armadilha).
   const raidCat = await category(['raidTrapChannelId'], 'Anti-raid', CAT, [], null, { aliases: ['ant-raid'], configuredId: parentOf(old.raidTrapChannelId) });
   const raidTrap = await pick('raidTrapChannelId', 'não-escreva-aqui', T, [], raidCat, { configuredId: old.raidTrapChannelId, topic: 'NÃO ESCREVA AQUI: quem mandar mensagem neste canal é expulso automaticamente.' });
 
-  const ours = [...new Set([raidCat, recep, atend, equipeCat, chatCat, mediaCat, modCat, voiceCat])];
-  const keep = new Set([levelUps, updates, botCmds, createCall, botVoice, welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
+  const ours = [...new Set([raidCat, recep, atend, equipeCat, chatCat, lojaCat, mediaCat, modCat, voiceCat])].filter(Boolean);
+  const keep = new Set([lojaCh, vendasCh, levelUps, updates, botCmds, createCall, botVoice, welcome, form, goodbye, ticketPanel, review, commands, general, media, memes, clips, rankLog, warnLog, banLog, pointsLog, raidTrap, ...ours]);
 
   // Modo atualizar: tira as calls antigas do setup (Resenha, Casal, Jogando).
   if (!clean && !only) {
@@ -403,6 +415,8 @@ async function runSetup(guild, { clean = false, only: chosen = null } = {}) {
     levelUpChannelId: levelUps,
     botVoiceChannelId: botVoice,
     createCallChannelId: createCall,
+    lojaChannelId: lojaCh,
+    vendasChannelId: vendasCh,
     levelRoleIds,
     autoReact,
   });
@@ -476,6 +490,13 @@ async function runSetup(guild, { clean = false, only: chosen = null } = {}) {
     if (pin) await msg.pin().catch(() => {});
     log.push(`${label} publicado`);
   }
+
+  // Loja: o painel vai no #comprar e as vendas no #vendas-concluídas.
+  if (lojaOn && lojaCh && want('lojaChannelId')) {
+    const r = await loja.publicarPainel(guild, lojaCh).catch((e) => { warns.push(`não consegui publicar a loja: ${e.message}`); return null; });
+    if (r === 'publicado') log.push('painel da loja publicado');
+  }
+  if (lojaOn && vendasCh && want('vendasChannelId')) loja.definirCanalVendas(guild.id, vendasCh);
 
   if (only) {
     if (usesMember) warns.push(`Parte desses canais só aparece para quem tem o cargo <@&${memberRole}>.${form ? ` Quem for aprovado em <#${form}> ganha ele sozinho.` : ''} Para quem já está no servidor, dê o cargo em Configurações do servidor > Cargos.`);

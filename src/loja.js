@@ -158,6 +158,26 @@ function painelMensagem(guild) {
   };
 }
 
+/** Publica o painel num canal (ou só atualiza, se já tem um lá). Usado pelo /setup. */
+async function publicarPainel(guild, channelId) {
+  const l = loja(guild.id);
+  const canal = await guild.channels.fetch(channelId).catch(() => null);
+  if (!canal?.isTextBased()) return null;
+  const ja = l.paineis.find((p) => p.channelId === channelId);
+  if (ja && (await canal.messages.fetch(ja.messageId).catch(() => null))) { await atualizarPaineis(guild); return 'atualizado'; }
+  const m = await canal.send(painelMensagem(guild));
+  l.paineis = l.paineis.filter((p) => p.channelId !== channelId).concat({ channelId, messageId: m.id });
+  db.save();
+  return 'publicado';
+}
+function definirCanalVendas(guildId, channelId) {
+  const l = loja(guildId);
+  if (l.canalVendas !== channelId) { l.canalVendas = channelId; db.save(); }
+}
+
+const NOTAS = ['Péssimo', 'Ruim', 'Fraco', 'Bom', 'Muito bom', 'Excelente'];
+const estrelas = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+
 /** Atualiza os painéis já publicados (estoque mudou). Painel apagado sai da lista. */
 async function atualizarPaineis(guild) {
   const l = loja(guild.id);
@@ -338,6 +358,30 @@ async function interacao(interaction, isStaff) {
 
   if (acao === 'email') return criarPedido(interaction, Number(id));
 
+  if (acao === 'nota' || acao === 'avaliar') {
+    const pedido = pedidos().find((p) => p.id === Number(id) && p.guildId === guild.id);
+    if (!pedido || pedido.status !== 'pago') return interaction.reply(ephemeral('Compra não encontrada.'));
+    if (interaction.user.id !== pedido.compradorId) return interaction.reply(ephemeral('Só quem comprou pode avaliar.'));
+    if (pedido.avaliacao) return interaction.reply(ephemeral('Você já avaliou essa compra. Obrigado!'));
+    if (acao === 'nota') {
+      const nota = Number(interaction.values[0]);
+      return interaction.showModal(new ModalBuilder().setCustomId(`loja:avaliar:${pedido.id}:${nota}`).setTitle(`Sua nota: ${nota} de 5`).addComponents(
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('comentario').setLabel('Quer deixar um comentário? (opcional)').setStyle(TextInputStyle.Paragraph).setMaxLength(300).setRequired(false)),
+      ));
+    }
+    const nota = Number(interaction.customId.split(':')[3]);
+    if (!(nota >= 0 && nota <= 5)) return interaction.reply(ephemeral('Nota inválida.'));
+    pedido.avaliacao = { nota, comentario: interaction.fields.getTextInputValue('comentario').replace(/\s+/g, ' ').trim().slice(0, 300), em: new Date().toISOString() };
+    db.save();
+    if (pedido.vendaMsg) {
+      const canal = await guild.channels.fetch(pedido.vendaMsg.channelId).catch(() => null);
+      const msg = canal && (await canal.messages.fetch(pedido.vendaMsg.messageId).catch(() => null));
+      await msg?.edit({ embeds: [vendaEmbed(pedido)], allowedMentions: { parse: [] } }).catch(() => {});
+    }
+    await interaction.message?.edit({ content: `Nota enviada: ${estrelas(nota)} ${nota}/5. Obrigado!`, components: [] }).catch(() => {});
+    return interaction.reply(ephemeral('Obrigado pela avaliação!'));
+  }
+
   const pedido = pedidos().find((p) => p.id === Number(id) && p.guildId === guild.id);
   if (!pedido) return interaction.reply(ephemeral('Compra não encontrada.'));
 
@@ -503,14 +547,25 @@ async function entregar(client, pedido) {
   await user?.send({ embeds: [entrega] }).catch(() => {});
   const l = loja(pedido.guildId);
   const log = l.canalVendas && (await guild.channels.fetch(l.canalVendas).catch(() => null));
-  await log?.send({
-    embeds: [new EmbedBuilder().setColor(0x23a55a).setTitle(`Venda #${pedido.id}`).addFields(
-      { name: 'Produto', value: pedido.produtoNome.slice(0, 1024), inline: true },
-      { name: 'Valor', value: reais(pedido.valor), inline: true },
-      { name: 'Comprador', value: `<@${pedido.compradorId}>`, inline: true },
-    ).setTimestamp()],
-    allowedMentions: { parse: [] },
+  const venda = await log?.send({ embeds: [vendaEmbed(pedido)], allowedMentions: { parse: [] } }).catch(() => null);
+  if (venda) { pedido.vendaMsg = { channelId: venda.channelId, messageId: venda.id }; db.save(); }
+  const menu = new StringSelectMenuBuilder().setCustomId(`loja:nota:${pedido.id}`).setPlaceholder('Dê uma nota de 0 a 5 estrelas')
+    .addOptions([5, 4, 3, 2, 1, 0].map((n) => ({ value: String(n), label: `${estrelas(n)}  ${n} - ${NOTAS[n]}` })));
+  await canal?.send({
+    content: `<@${pedido.compradorId}>, como foi a sua compra? Sua nota aparece em ${log ? `<#${log.id}>` : 'vendas concluídas'}.`,
+    components: [new ActionRowBuilder().addComponents(menu)],
+    allowedMentions: { users: [pedido.compradorId] },
   }).catch(() => {});
+}
+
+function vendaEmbed(pedido) {
+  const a = pedido.avaliacao;
+  return new EmbedBuilder().setColor(0x23a55a).setTitle(`Venda concluída #${pedido.id}`).addFields(
+    { name: 'Produto', value: pedido.produtoNome.slice(0, 1024), inline: true },
+    { name: 'Valor', value: reais(pedido.valor), inline: true },
+    { name: 'Cliente', value: `<@${pedido.compradorId}>`, inline: true },
+    { name: 'Avaliação', value: a ? `${estrelas(a.nota)}  ${a.nota}/5${a.comentario ? `\n"${a.comentario}"` : ''}`.slice(0, 1024) : 'Aguardando a nota do cliente' },
+  ).setTimestamp(new Date(pedido.pagoEm || Date.now()));
 }
 
 // ===== Vigia: confere os Pix pendentes a cada 10 segundos =====
@@ -543,4 +598,4 @@ function iniciar(client) {
   console.log(`[loja] Ativa (taxa ${env().taxa}%).`);
 }
 
-module.exports = { ativa, comando, autocomplete, interacao, iniciar, _teste: { lerPreco, taxaDe, cifrar, decifrar, criarState, conferirState, dataMP, reais, vigiar, criarPedido, encerrar, loja, pedidos } };
+module.exports = { ativa, comando, autocomplete, interacao, iniciar, publicarPainel, definirCanalVendas, _teste: { lerPreco, taxaDe, cifrar, decifrar, criarState, conferirState, dataMP, reais, vigiar, criarPedido, encerrar, loja, pedidos } };
