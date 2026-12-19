@@ -451,6 +451,27 @@
       </div>
     </section>
 
+    <section id="servidor" class="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+      <div>
+        <span class="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-brand-light bg-brand/10 px-3 py-1 rounded-full mb-4">
+          <i data-lucide="users" class="w-3.5 h-3.5"></i> Servidor de suporte
+        </span>
+        <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-5">Conheça o Synux store 1#</h2>
+        <p class="text-gray-400 text-base sm:text-lg leading-relaxed mb-6">
+          É o servidor do Synux no Discord: loja com Pix, mídia, calls, moderação e apps leves. Quem passa no formulário de entrada libera o chat. Os canais da equipe só ADMs e donos veem.
+        </p>
+        <a href="https://discord.gg/2s4Hn273Kn" class="inline-flex items-center gap-2 bg-white/5 hover:bg-white/10 card-border text-white font-semibold px-6 py-3 rounded-xl transition active:scale-[0.98]">
+          <i data-lucide="log-in" class="w-4 h-4"></i> Entrar no servidor
+        </a>
+      </div>
+      <div class="flex justify-center">
+        <div class="vid">
+          <video src="video/servidor.mp4" poster="video/servidor.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Vídeo: um passeio pelos canais do servidor Synux store 1#"></video>
+          <button type="button" class="vid-som" aria-pressed="false"><i data-lucide="volume-x" class="w-4 h-4"></i><span>Ativar som</span></button>
+        </div>
+      </div>
+    </section>
+
     <!-- RECURSOS -->
     <div id="recursos" class="scroll-mt-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 space-y-28 lg:space-y-36">
 
@@ -862,19 +883,27 @@
   </script>
   <script>
     (() => {
-      const v = document.getElementById('vid'), b = document.getElementById('vid-som');
-      if (!v || !b) return;
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); }
-      let ouviu = false;
-      b.addEventListener('click', () => {
-        v.muted = !v.muted;
-        if (!v.muted && !ouviu) { v.currentTime = 0; ouviu = true; }   // a narração começa do início na primeira vez
-        v.play().catch(() => {});
+      const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const todos = [...document.querySelectorAll('.vid video')];
+      const icone = (b, v) => {
         b.setAttribute('aria-pressed', String(!v.muted));
         b.querySelector('span').textContent = v.muted ? 'Ativar som' : 'Desativar som';
         b.querySelector('svg, i')?.replaceWith(Object.assign(document.createElement('i'), { className: 'w-4 h-4' }));
         b.querySelector('i').setAttribute('data-lucide', v.muted ? 'volume-x' : 'volume-2');
         window.lucide && lucide.createIcons();
+      };
+      document.querySelectorAll('.vid').forEach((box) => {
+        const v = box.querySelector('video'), b = box.querySelector('.vid-som');
+        if (!v || !b) return;
+        if (quieto) { v.removeAttribute('autoplay'); v.pause(); }
+        let ouviu = false;
+        b.addEventListener('click', () => {
+          v.muted = !v.muted;
+          if (!v.muted && !ouviu) { v.currentTime = 0; ouviu = true; }   // a narração começa do início na primeira vez
+          if (!v.muted) todos.forEach((o) => { if (o !== v && !o.muted) { o.muted = true; icone(o.parentElement.querySelector('.vid-som'), o); } });   // uma narração por vez
+          v.play().catch(() => {});
+          icone(b, v);
+        });
       });
     })();
   </script>
